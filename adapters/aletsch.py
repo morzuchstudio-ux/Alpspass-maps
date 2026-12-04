@@ -13,8 +13,8 @@ RESORT = {
     "elev_top": 2869,                # Eggishorn
     "elev_base": 759,                # Mörel valley station
     "maps": [
-        # The resort's own map (SISAG sismap) does not give its data to other sites, so the page draws its own
-        # from OpenStreetMap lines on swisstopo's winter map (see adapters/_osm.py).
+        # The resort's own map (SISAG sismap) does not give its data to other sites, so the page draws its own:
+        # OpenStreetMap lines bent onto the resort's panorama picture (see adapters/_osm.py, tools/pano_fit.py).
         {"label": "Live map", "kind": "overlay"},
         {"label": "Interactive map", "kind": "iframe", "url": "https://www.siscontrol.ch/b006/sismap/aletsch/2?language=en"},
     ],
@@ -154,6 +154,6 @@ def fetch():
             if "last snowfall" in rows and rows["last snowfall"][1]:
                 notes.append("Last snowfall: %s." % rows["last snowfall"][1])
 
-    overlay = _osm.overlay("aletsch", lifts, slope_list, None, _OSM_ALIASES)
+    overlay = _osm.overlay("aletsch", lifts, slope_list, None, _OSM_ALIASES, pano="aletsch")
     return {"updated": _updated(page), "lifts": lifts, "slopes": slopes, "slope_list": slope_list, "webcams": _webcams(), "snow": snow, "notes": notes,
             "overlay": overlay}

@@ -1,0 +1,175 @@
+{
+ "resort": "engelberg",
+ "image": {
+  "url": "https://prodsiscontrolpublic.blob.core.windows.net/public-assets/map/e014_panomap_winter.svg",
+  "width": 1728,
+  "height": 1200
+ },
+ "lifts": [
+  [
+   "Luftseilbahn Engelberg-Ristis",
+   [
+    710,
+    730
+   ],
+   [
+    348,
+    745
+   ]
+  ],
+  [
+   "Sessellift Ristis-Brunnihütte",
+   [
+    325,
+    740
+   ],
+   [
+    110,
+    612
+   ]
+  ],
+  [
+   "Skilift Brunnihütte-Schonegg",
+   [
+    82,
+    600
+   ],
+   [
+    135,
+    527
+   ]
+  ],
+  [
+   "Luftseilbahn Engelberg-Fürenalp",
+   [
+    905,
+    557
+   ],
+   [
+    864,
+    442
+   ]
+  ],
+  [
+   "TITLIS Xpress (Engelberg-Trübsee-Stand)",
+   [
+    850,
+    1015
+   ],
+   [
+    1184,
+    667
+   ]
+  ],
+  [
+   "Luftseilbahn Gerschnialp-Trübsee",
+   [
+    985,
+    918
+   ],
+   null
+  ],
+  [
+   "Gondelbahn Trübsee-Stand (TITLIS-Xpress)",
+   null,
+   [
+    1196,
+    447
+   ]
+  ],
+  [
+   "Luftseilbahn Titlis-Rotair",
+   null,
+   [
+    1298,
+    238
+   ]
+  ],
+  [
+   "Sessellift Trübsee-Hopper",
+   [
+    1219,
+    657
+   ],
+   [
+    1331,
+    668
+   ]
+  ],
+  [
+   "Trübsee – Jochpass",
+   [
+    1345,
+    666
+   ],
+   [
+    1529,
+    536
+   ]
+  ],
+  [
+   "Sessellift Jochstock-Xpress",
+   null,
+   [
+    1533,
+    414
+   ]
+  ],
+  [
+   "Sesselbahn Engstlensee - Jochpass",
+   [
+    1686,
+    571
+   ],
+   [
+    1546,
+    526
+   ]
+  ],
+  [
+   "Sessellift Rindertitlis-Laubersgrat",
+   [
+    1157,
+    558
+   ],
+   [
+    1111,
+    425
+   ]
+  ],
+  [
+   "Skilift Gerschnialp",
+   [
+    1000,
+    840
+   ],
+   [
+    1050,
+    690
+   ]
+  ],
+  [
+   "Älplerseil (Luftseilbahn Untertrübsee-Trübsee)",
+   [
+    1408,
+    935
+   ],
+   [
+    1470,
+    778
+   ]
+  ],
+  [
+   "Skilift Untertrübsee",
+   [
+    1140,
+    990
+   ],
+   [
+    1290,
+    925
+   ]
+  ]
+ ],
+ "points": []
+}

@@ -10,7 +10,9 @@ pistes rarely move). On every fetch they are linked to the resort's live list:
 A line takes the status of the list row it is linked to. Lines that link to no row are drawn grey
 ("unknown") when they lie inside the area of the linked lines, and left out otherwise.
 
-The base picture is swisstopo's national map, winter edition (Web Mercator tiles, free to use with credit).
+Base picture: the resort's own panorama where adapters/pano/<map>.lines.json exists (the OSM lines bent onto
+the painting by tools/pano_fit.py through hand-placed control points), else swisstopo's national map, winter
+edition (Web Mercator tiles, free to use with credit).
 """
 import json
 import math
@@ -22,6 +24,8 @@ from difflib import SequenceMatcher
 _DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "osm")
 TILES = "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe-winter/default/current/3857/{z}/{x}/{y}.jpeg"
 CREDIT = "Map © swisstopo · lines © OpenStreetMap contributors"
+PANO_CREDIT = "lines © OpenStreetMap contributors, fitted by hand to the resort's panorama"
+_PANO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pano")
 _DIFF = {"novice": "blue", "easy": "blue", "intermediate": "red", "advanced": "black", "expert": "black",
          "freeride": "yellow", "extreme": "yellow"}
 
@@ -171,20 +175,22 @@ def _link_pistes(osm, slopes, area_of, area_pts):
     return out
 
 
-def overlay(resort, lifts, slopes, area_of=None, aliases=None, sheets=None, max_tiles=200, max_px=4600):
+def overlay(resort, lifts, slopes, area_of=None, aliases=None, sheets=None, pano=None, max_tiles=200, max_px=4600):
     """Build the live map and give linked list rows a "key". Never raises.
     Without sheets: returns one overlay dict (or None).
     With sheets = {sheet id: [area, ...]}: returns {sheet id: overlay}, one map per group of areas
-    (area_of must then be given); a list row's key is kept if its line is on any sheet."""
+    (area_of must then be given); a list row's key is kept if its line is on any sheet.
+    pano: name of an adapters/pano/<name>.lines.json to draw on the resort's panorama instead of swisstopo,
+    or with sheets {sheet id: name}."""
     try:
-        return _build(resort, lifts, slopes, area_of, aliases or {}, sheets, max_tiles, max_px)
+        return _build(resort, lifts, slopes, area_of, aliases or {}, sheets, pano, max_tiles, max_px)
     except Exception:
         for r in lifts + slopes:
             r.pop("key", None)
         return {} if sheets else None
 
 
-def _build(resort, lifts, slopes, area_of, aliases, sheets, max_tiles, max_px):
+def _build(resort, lifts, slopes, area_of, aliases, sheets, pano, max_tiles, max_px):
     with open(os.path.join(_DIR, resort + ".json")) as fh:
         osm = json.load(fh)["features"]
     olifts = [f for f in osm if f["k"] == "lift" and f["name"]]
@@ -216,10 +222,11 @@ def _build(resort, lifts, slopes, area_of, aliases, sheets, max_tiles, max_px):
             row["key"] = key
             if key not in by_key:
                 by_key[key] = {"key": key, "t": kind, "name": row["name"].split(" | ")[0],   # "Totalp | 4-seater chairlift" "number": row.get("number", "") if kind == "slope" else "",
-                               "cat": row.get("difficulty", "") if kind == "slope" else "", "status": row["status"], "lines": [],
+                               "cat": row.get("difficulty", "") if kind == "slope" else "", "status": row["status"], "lines": [], "ids": [],
                                "area": area_of(row) if area_of else ""}
                 linked.append(by_key[key])
             by_key[key]["lines"].append(f["pts"])
+            by_key[key]["ids"].append(f["id"])
     if not linked:
         raise RuntimeError("no OSM line could be linked to the list")
     extras = []
@@ -230,12 +237,18 @@ def _build(resort, lifts, slopes, area_of, aliases, sheets, max_tiles, max_px):
         extras.append({"key": "%s:osm:%s" % (resort, f["id"]), "t": "slope" if slope else "lift",
                        "name": f["name"] or ("Piste %s" % f["ref"] if f["ref"] else "Unnamed piste" if slope else "Lift"),
                        "number": f["ref"] if slope else "", "cat": _DIFF.get(f.get("diff"), "") if slope else "",
-                       "status": "unknown", "lines": [f["pts"]]})
+                       "status": "unknown", "lines": [f["pts"]], "ids": [f["id"]]})
+    def one(sid, group):
+        name = pano.get(sid) if isinstance(pano, dict) else pano
+        if name and os.path.exists(os.path.join(_PANO, name + ".lines.json")):
+            return _pano_sheet(linked + extras, name)              # every line the panorama has room for
+        return _sheet(group, extras, max_tiles, max_px)
+
     if not sheets:
-        return _sheet(linked, extras, max_tiles, max_px)
+        return one(None, linked)
     out = {}
     for sid, areas in sheets.items():
-        o = _sheet([f for f in linked if f["area"] in areas], extras, max_tiles, max_px)
+        o = one(sid, [f for f in linked if f["area"] in areas])
         if o:
             out[sid] = o
     drawn = {f["key"] for o in out.values() for f in o["features"]}
@@ -243,6 +256,24 @@ def _build(resort, lifts, slopes, area_of, aliases, sheets, max_tiles, max_px):
         if r.get("key") and r["key"] not in drawn:
             del r["key"]
     return out
+
+
+def _pano_sheet(feats, name):
+    """One map on the resort's panorama: each OSM piece is drawn where tools/pano_fit.py placed it;
+    a feature none of whose pieces is on this panorama is left out. None if nothing is left."""
+    with open(os.path.join(_PANO, name + ".lines.json")) as fh:
+        pano = json.load(fh)
+    placed = pano["lines"]
+    out = []
+    for f in feats:
+        lines = [placed[i] for i in f["ids"] if i in placed]
+        if lines:
+            g = {k: v for k, v in f.items() if k not in ("ids", "area")}
+            g["lines"] = lines
+            out.append(g)
+    if not any(":osm:" not in f["key"] for f in out):
+        return None
+    return {"image": pano["image"], "features": out, "labels": [], "credit": PANO_CREDIT}
 
 
 def _sheet(linked, extras, max_tiles, max_px):
@@ -256,6 +287,8 @@ def _sheet(linked, extras, max_tiles, max_px):
     w, e, s, n = w - padx, e + padx, s - pady, n + pady
     inside = lambda p: w <= p[0] <= e and s <= p[1] <= n
     feats = [dict(f) for f in linked] + [dict(f) for f in extras if all(inside(p) for ln in f["lines"] for p in ln)]
+    for f in feats:
+        f.pop("ids", None)
 
     # tile grid: the largest zoom that stays within the tile / pixel budget
     for z in range(16, 10, -1):

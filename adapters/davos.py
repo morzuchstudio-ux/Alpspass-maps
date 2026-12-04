@@ -11,8 +11,8 @@ RESORT = {
     "elev_top": 2844,                # Weissfluhgipfel
     "elev_base": 1124,               # Klosters Dorf (Madrisa valley station)
     "maps": [
-        # The resort's own map (SISAG sismap) does not give its data to other sites, so the page draws its own
-        # from OpenStreetMap lines on swisstopo's winter map (see adapters/_osm.py).
+        # The resort's own map (SISAG sismap) does not give its data to other sites, so the page draws its own:
+        # OpenStreetMap lines bent onto the resort's panorama picture (see adapters/_osm.py, tools/pano_fit.py).
         {"label": "Live map — North (Parsenn/Madrisa)", "kind": "overlay", "id": "north"},
         {"label": "Live map — South (Jakobshorn/Rinerhorn/Pischa)", "kind": "overlay", "id": "south"},
         {"label": "North — Parsenn/Madrisa", "kind": "iframe", "url": "https://www.siscontrol.ch/d001/sismap/davos-nord/2"},
@@ -182,6 +182,7 @@ def fetch():
                 notes.append(t)
 
     # The lift report itself carries no "last changed" time.
-    overlays = _osm.overlay("davos", lifts, slope_list, _area, _OSM_ALIASES, sheets=_SHEETS)
+    overlays = _osm.overlay("davos", lifts, slope_list, _area, _OSM_ALIASES, sheets=_SHEETS,
+                            pano={"north": "davos-north", "south": "davos-south"})
     return {"updated": None, "lifts": lifts, "slopes": slopes, "slope_list": slope_list, "webcams": _webcams(), "snow": snow, "notes": notes,
             "overlays": overlays}

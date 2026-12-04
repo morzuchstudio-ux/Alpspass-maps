@@ -24,4 +24,7 @@ Deploy with `vercel deploy --prod`. `skilib.get` falls back to Python's own `url
   return its picture and lines under `overlay` / `overlays` (see `adapters/arosa_lenzerheide.py`)
 - `web/index.html` — the page
 - `adapters/osm/` + `tools/bake_osm.py` — OpenStreetMap lift/piste lines for resorts whose own map data
-  can't be read (Davos, Engelberg, Aletsch), drawn on swisstopo's winter map. Re-run the script when a resort builds new lifts
+  can't be read (Davos, Engelberg, Aletsch). Re-run the script when a resort builds new lifts
+- `adapters/pano/` + `tools/pano_fit.py` — those lines bent onto each resort's own panorama picture through
+  hand-placed control points (where lift stations sit on the picture). Without a panorama file the lines
+  are drawn on swisstopo's winter map instead

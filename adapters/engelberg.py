@@ -11,8 +11,8 @@ RESORT = {
     "elev_top": 3020,                # Klein Titlis station
     "elev_base": 1003,               # Engelberg valley station
     "maps": [
-        # The resort's own map (SISAG sismap) does not give its data to other sites, so the page draws its own
-        # from OpenStreetMap lines on swisstopo's winter map (see adapters/_osm.py).
+        # The resort's own map (SISAG sismap) does not give its data to other sites, so the page draws its own:
+        # OpenStreetMap lines bent onto the resort's panorama picture (see adapters/_osm.py, tools/pano_fit.py).
         {"label": "Live map", "kind": "overlay"},
         {"label": "Interactive map", "kind": "iframe", "url": "https://www.siscontrol.ch/e014/sismap/engelberg/2"},
     ],
@@ -180,6 +180,6 @@ def fetch():
         if t:
             notes.append("%s: %s" % (skilib.text(head), t))
 
-    overlay = _osm.overlay("engelberg", lifts, slope_list, lambda r: r["note"].split(".")[0].strip(), _OSM_ALIASES)
+    overlay = _osm.overlay("engelberg", lifts, slope_list, lambda r: r["note"].split(".")[0].strip(), _OSM_ALIASES, pano="engelberg")
     return {"updated": _updated(), "lifts": lifts, "slopes": slopes, "slope_list": slope_list, "webcams": _webcams(), "snow": snow, "notes": notes,
             "overlay": overlay}
