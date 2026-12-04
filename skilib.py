@@ -1,0 +1,114 @@
+"""Shared helpers for resort adapters. Python 3.9, standard library only.
+
+ADAPTER CONTRACT
+================
+Each file in adapters/ is one resort. It must define:
+
+RESORT = {
+    "id": "laax",                    # url-safe, unique
+    "name": "Laax",
+    "lat": 46.84, "lon": 9.22,       # a point high in the ski area (for the weather forecast)
+    "elev_top": 3018,                # metres, highest lift station
+    "elev_base": 1100,               # metres, valley station
+    "maps": [                        # at least one; shown as tabs above the map
+        {"label": "Panorama", "kind": "iframe", "url": "https://..."},   # kind: "iframe" or "image"
+    ],
+    "source_name": "laax.com",       # shown to the user as the data source
+    "source_url": "https://www.laax.com/map",
+}
+
+def fetch() -> dict:                 # called by the server, result cached a few minutes
+    return {
+        "updated": "2026-12-04T18:25:00",   # when THE SOURCE says its data last changed,
+                                            # Swiss local time, ISO without timezone. None if unknown.
+        "lifts": [                          # every lift, open or not
+            {"name": "Eiger Express", "type": "Cable car", "status": "open", "note": ""},
+        ],                                  # status: one of skilib.STATUSES
+        "slopes": {"open": 10, "total": 293, "open_km": None, "total_km": None},  # or None
+        "snow": {                           # or None if the source has no snow report
+            "top_cm": 120, "base_cm": 30,   # snow depth mountain / valley, None if unknown
+            "new_cm": 5,                    # fresh snow (last 24h unless noted), None if unknown
+            "condition": "Powder",          # snow quality text from the source, None if unknown
+            "updated": None,                # ISO local time of the snow report if separate, else None
+        },
+        "notes": [],                        # short human-readable caveats / resort messages
+        "slope_list": [                     # every individual slope the source lists, open or not; [] if none
+            {"name": "Lauberhorn", "number": "41", "difficulty": "red", "status": "open", "note": ""},
+        ],                                  # build with skilib.slope(); number = piste number as printed on the map
+        "webcams": [                        # the resort's webcams; [] if none found. Build with skilib.webcam()
+            {"name": "Kleine Scheidegg", "url": "https://...", "image": "https://.../current.jpg"},
+        ],                                  # url = page to open on click (https). image = direct link to the
+                                            # CURRENT still picture (jpg/png/webp, https) for a preview, or None
+    }
+
+Raise an exception if the source is unreachable or the format changed: the server
+shows the error on the resort tab. Never return invented data.
+"""
+import html as _html
+import json
+import re
+import subprocess
+
+STATUSES = ("open", "closed", "soon", "unknown")
+# "soon" = opening later today / in preparation; "unknown" = source gives no information
+
+UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+
+
+def get(url, timeout=30, headers=None):
+    """GET a URL and return the body as text. Uses curl (always present on macOS)."""
+    cmd = ["curl", "-sS", "-L", "--compressed", "-m", str(timeout), "-A", UA]
+    for k, v in (headers or {}).items():
+        cmd += ["-H", "%s: %s" % (k, v)]
+    cmd += ["-w", "\n%{http_code}", "--", url]
+    p = subprocess.run(cmd, capture_output=True, timeout=timeout + 5)
+    if p.returncode != 0:
+        raise RuntimeError("Could not reach %s (%s)" % (url, p.stderr.decode("utf-8", "replace").strip()))
+    body, _, code = p.stdout.decode("utf-8", "replace").rpartition("\n")
+    if not code.startswith("2"):
+        raise RuntimeError("%s answered with HTTP %s" % (url, code))
+    return body
+
+
+def get_json(url, timeout=30, headers=None):
+    return json.loads(get(url, timeout, headers))
+
+
+def text(fragment):
+    """Strip tags and collapse whitespace from an HTML fragment."""
+    t = re.sub(r"(?is)<(script|style).*?</\1>", " ", fragment)
+    t = re.sub(r"<[^>]+>", " ", t)
+    return re.sub(r"\s+", " ", _html.unescape(t)).strip()
+
+
+def lift(name, type_="", status="unknown", note=""):
+    if status not in STATUSES:
+        status = "unknown"
+    return {"name": (name or "").strip(), "type": (type_ or "").strip(), "status": status, "note": (note or "").strip()}
+
+
+def utc_to_swiss(iso_utc):
+    """'2026-12-04T17:26:23.783Z' -> '2026-12-04T18:26:23' (Swiss local time, no timezone)."""
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+    if not iso_utc:
+        return None
+    dt = datetime.strptime(iso_utc[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+    return dt.astimezone(ZoneInfo("Europe/Zurich")).strftime("%Y-%m-%dT%H:%M:%S")
+
+
+DIFFICULTIES = ("blue", "red", "black", "yellow")   # yellow = ski route / freeride / itinerary; "" if unknown
+
+
+def slope(name, number="", difficulty="", status="unknown", note=""):
+    if status not in STATUSES:
+        status = "unknown"
+    if difficulty not in DIFFICULTIES:
+        difficulty = ""
+    return {"name": (name or "").strip(), "number": str(number or "").strip(), "difficulty": difficulty,
+            "status": status, "note": (note or "").strip()}
+
+
+def webcam(name, url, image=None):
+    ok = lambda u: u if isinstance(u, str) and u.startswith("https://") else None
+    return {"name": (name or "").strip(), "url": ok(url), "image": ok(image)}
