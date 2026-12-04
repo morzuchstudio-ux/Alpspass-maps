@@ -59,6 +59,8 @@ RESORT = {
     "elev_top": 3330,                # Mont Fort
     "elev_base": 821,                # Le Châble
     "maps": [
+        # Drawn by the page from infosnow's own 4 Vallées map (id 45), see _infosnow.py.
+        {"label": "Live map", "kind": "overlay", "id": "4vallees"},
         {"label": "Interactive map", "kind": "iframe", "url": "https://www.infosnow.ch/~apgmontagne/?id=45&lang=en&tab=map-wi"},
     ],
     "source_name": "infosnow.ch (4 Vallées)",
@@ -72,4 +74,6 @@ def fetch():
         snow_top="Mont-Fort",        # 3330 m
         snow_base="Verbier",         # 1500 m
         webcams=_webcams,
+        # At zoom 4 the 4 Vallées map's tiles exist in rows 0..7, so 8 rows are shown.
+        maps=[{"id": "4vallees", "resort": 45, "zoom": 4, "rows": 8}],
     )

@@ -1,4 +1,6 @@
 """Flims Laax Falera: live data from the resort's own map (xplores platform)."""
+import math
+
 import skilib
 
 _MAP = "b09f74b0-e9e6-4683-91fe-1d97efcb104b"
@@ -10,7 +12,11 @@ RESORT = {
     "lat": 46.853, "lon": 9.215,
     "elev_top": 3018,
     "elev_base": 1100,
-    "maps": [{"label": "Interactive map", "kind": "iframe", "url": "https://www.laax.com/map"}],
+    "maps": [
+        # Drawn by the page from the same xplores map document: fetch() returns it under "overlay".
+        {"label": "Live map", "kind": "overlay"},
+        {"label": "Interactive map", "kind": "iframe", "url": "https://www.laax.com/map"},
+    ],
     "source_name": "laax.com",
     "source_url": "https://www.laax.com/map",
 }
@@ -46,6 +52,82 @@ def _webcams(snap):
         return []
 
 
+def _merc(lat):
+    """Web-Mercator y of a latitude (the projection the resort's MapLibre map draws in)."""
+    lat = max(-85.0511, min(85.0511, lat))
+    return math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
+
+
+def _overlay(snap, status_by_id, colour):
+    """Lift and slope lines of the resort's own map, on its panorama painting, with live status.
+
+    The xplores map is a MapLibre map in pseudo lng/lat: the painting is placed with its corners at
+    background.rendererCorners (an image source, i.e. linear in Web-Mercator) and every line is a
+    LineString in the same coordinates. We use the painting's single-picture rendition
+    (background.publicUrl, the source's own fallback when it does not use tiles) and project each
+    point into fractions of that picture exactly as MapLibre does."""
+    try:
+        bg = snap["background"]
+        c = bg["rendererCorners"]
+        xs = [c["topLeft"][0], c["topRight"][0], c["bottomRight"][0], c["bottomLeft"][0]]
+        ys = [c["topLeft"][1], c["topRight"][1], c["bottomRight"][1], c["bottomLeft"][1]]
+        if len(set(xs)) != 2 or len(set(ys)) != 2:      # rotated/skewed placement: not a plain rectangle
+            return None
+        west, east, south, north = min(xs), max(xs), min(ys), max(ys)
+        mn, ms = _merc(north), _merc(south)
+        url = bg.get("publicUrl") or ""
+        if not url.startswith("https://") or not bg.get("width") or not bg.get("height"):
+            return None
+
+        def pt(q):
+            return [round((q[0] - west) / (east - west), 5), round((mn - _merc(q[1])) / (mn - ms), 5)]
+
+        objs = {o["publicId"]: o for o in snap["objects"]}
+        feats, labels = {}, []
+        for f in (snap.get("featureCollection") or {}).get("features", []):
+            p, g = f.get("properties") or {}, f.get("geometry") or {}
+            if p.get("layerId") == "labels" and g.get("type") == "Point":
+                lab = (p.get("presentation") or {}).get("label") or {}
+                name = lab.get("en") or lab.get("de")
+                if name:
+                    x, y = pt(g["coordinates"])
+                    labels.append({"name": name, "x": x, "y": y})
+                continue
+            oid = p.get("resortObjectPublicId")
+            o = objs.get(oid)
+            if not o or o.get("kind") not in ("lift", "slope"):
+                continue
+            lines = [g["coordinates"]] if g.get("type") == "LineString" else \
+                g.get("coordinates") if g.get("type") == "MultiLineString" else None
+            if not lines:
+                continue
+            out = []
+            for ln in lines:
+                pts = []
+                for q in ln:
+                    r = pt(q)
+                    if not pts or pts[-1] != r:
+                        pts.append(r)
+                if len(pts) >= 2:
+                    out.append(pts)
+            if not out:
+                continue
+            if oid in feats:                            # a few slopes are drawn as two pieces
+                feats[oid]["lines"].extend(out)
+                continue
+            feats[oid] = {"key": oid, "t": o["kind"],
+                          "name": (o["name"].get("en") or o["name"].get("de") or "").strip(),
+                          "number": str(o.get("publicCode") or "") if o["kind"] == "slope" else "",
+                          "cat": _COLOURS.get(colour.get(oid), "") if o["kind"] == "slope" else "",
+                          "status": status_by_id.get(oid, "unknown"), "lines": out}
+        if not feats:
+            return None
+        return {"image": {"url": url, "width": int(bg["width"]), "height": int(bg["height"])},
+                "features": list(feats.values()), "labels": labels}
+    except Exception:
+        return None
+
+
 def fetch():
     snap = skilib.get_json("https://www.xplores.ch/api/public/maps/" + _MAP)["snapshot"]
     names = {o["publicId"]: o for o in snap["objects"]}
@@ -56,7 +138,7 @@ def fetch():
         if c and p.get("resortObjectPublicId"):
             colour[p["resortObjectPublicId"]] = c.upper()
     ops = skilib.get_json(_API + "/operations")
-    lifts, slope_list = [], []
+    lifts, slope_list, status_by_id = [], [], {}
     for s in ops["operatingStates"]:
         o = names.get(s["resortObjectPublicId"])
         if not o or o.get("kind") not in ("lift", "slope"):
@@ -67,11 +149,15 @@ def fetch():
             snote = (e.get("message") or {}).get("en") or e.get("closureReason") or ""
             if o.get("slopeCategory") == "snowpark":
                 snote = "Snowpark" + (", " + snote if snote else "")
-            slope_list.append(skilib.slope(sname, o.get("publicCode"), _COLOURS.get(colour.get(o["publicId"]), ""), e.get("status"), snote))
+            row = skilib.slope(sname, o.get("publicCode"), _COLOURS.get(colour.get(o["publicId"]), ""), e.get("status"), snote)
+            slope_list.append(dict(row, key=o["publicId"]))   # key = its line on the live map
+            status_by_id[o["publicId"]] = row["status"]
             continue
         name = (o["name"].get("en") or o["name"].get("de") or "").strip()
         note = (e.get("message") or {}).get("en") or e.get("closureReason") or ""
-        lifts.append(skilib.lift(name, _type(name), e.get("status"), note))
+        row = skilib.lift(name, _type(name), e.get("status"), note)
+        lifts.append(dict(row, key=o["publicId"]))
+        status_by_id[o["publicId"]] = row["status"]
 
     slopes = None
     for m in ops.get("networkMetrics", {}).get("metrics", []):
@@ -79,6 +165,12 @@ def fetch():
             km = lambda v: round(v / 1000.0, 1) if v is not None else None
             slopes = {"open": m["openCount"], "total": m["totalCount"],
                       "open_km": km(m.get("openDistanceMeters")), "total_km": km(m.get("totalDistanceMeters"))}
+
+    overlay = _overlay(snap, status_by_id, colour)
+    drawn = {f["key"] for f in overlay["features"]} if overlay else set()
+    for row in lifts + slope_list:   # only rows that actually have a line on the live map keep a key
+        if row.get("key") not in drawn:
+            row.pop("key", None)
 
     w = skilib.get_json(_API + "/weather?locale=en")
     st = {x["id"]: x for x in w.get("weather", {}).get("stations", [])}
@@ -100,6 +192,7 @@ def fetch():
         "slopes": slopes,
         "snow": snow,
         "notes": notes,
+        "overlay": overlay,
         "slope_list": slope_list,
         "webcams": _webcams(snap),
     }

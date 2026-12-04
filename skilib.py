@@ -55,9 +55,36 @@ STATUSES = ("open", "closed", "soon", "unknown")
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
 
 
+def _get_urllib(url, timeout, headers):
+    """Fallback for hosts without curl (e.g. serverless runtimes)."""
+    import gzip
+    import urllib.error
+    import urllib.request
+    import zlib
+    h = {"User-Agent": UA, "Accept": "*/*", "Accept-Encoding": "gzip, deflate"}
+    h.update(headers or {})
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
+            raw, enc = r.read(), (r.headers.get("Content-Encoding") or "").lower()
+    except urllib.error.HTTPError as e:
+        raise RuntimeError("%s answered with HTTP %s" % (url, e.code))
+    except Exception as e:
+        raise RuntimeError("Could not reach %s (%s)" % (url, e))
+    if "gzip" in enc:
+        raw = gzip.decompress(raw)
+    elif "deflate" in enc:
+        try:
+            raw = zlib.decompress(raw)
+        except zlib.error:
+            raw = zlib.decompress(raw, -zlib.MAX_WBITS)
+    return raw.decode("utf-8", "replace")
+
 def get(url, timeout=30, headers=None):
-    """GET a URL and return the body as text. Uses curl (always present on macOS)."""
-    cmd = ["curl", "-sS", "-L", "--compressed", "-m", str(timeout), "-A", UA]
+    """GET a URL and return the body as text. Uses curl (always present on macOS), else urllib."""
+    import shutil
+    if not shutil.which("curl"):
+        return _get_urllib(url, timeout, headers)
+    cmd =["curl", "-sS", "-L", "--compressed", "-m", str(timeout), "-A", UA]
     for k, v in (headers or {}).items():
         cmd += ["-H", "%s: %s" % (k, v)]
     cmd += ["-w", "\n%{http_code}", "--", url]
