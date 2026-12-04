@@ -2,6 +2,7 @@
 import re
 
 import skilib
+from adapters import _osm
 
 RESORT = {
     "id": "engelberg",
@@ -10,6 +11,9 @@ RESORT = {
     "elev_top": 3020,                # Klein Titlis station
     "elev_base": 1003,               # Engelberg valley station
     "maps": [
+        # The resort's own map (SISAG sismap) does not give its data to other sites, so the page draws its own:
+        # OpenStreetMap lines bent onto the resort's panorama picture (see adapters/_osm.py, tools/pano_fit.py).
+        {"label": "Live map", "kind": "overlay"},
         {"label": "Interactive map", "kind": "iframe", "url": "https://www.siscontrol.ch/e014/sismap/engelberg/2"},
     ],
     "source_name": "engelberg.ch",
@@ -118,6 +122,19 @@ def _webcams():
         return []
 
 
+# Engelberg list name (start) -> OpenStreetMap lift name, where the two differ too much to pair by name.
+_OSM_ALIASES = {
+    "TITLIS Xpress Engelberg – Trübsee": "TITLIS Xpress (Engelberg-Trübsee-Stand)",
+    "TITLIS Xpress Trübsee – Stand": "Gondelbahn Trübsee-Stand (TITLIS-Xpress)",
+    "TITLIS Connect Stand – Titlis": "Titlis Connect",
+    "TITLIS Rotair Stand – Titlis": "Luftseilbahn Titlis-Rotair",
+    "Engelberg – Gerschnialp": "Standseilbahn Engelberg-Gerschnialp",
+    "Cable car Untertrübsee – Trübsee": "Älplerseil (Luftseilbahn Untertrübsee-Trübsee)",
+    "Bordbahn": "Luftseilbahn Kilchbühl-Bord",
+    "Globis Winterland Klostermatte": "Kinderskilift Klostermatte",
+}
+
+
 def fetch():
     page = re.sub(r"(?s)<!--.*?-->", "", skilib.get(_URL_EN))   # the page carries commented-out template rows
 
@@ -163,4 +180,6 @@ def fetch():
         if t:
             notes.append("%s: %s" % (skilib.text(head), t))
 
-    return {"updated": _updated(), "lifts": lifts, "slopes": slopes, "slope_list": slope_list, "webcams": _webcams(), "snow": snow, "notes": notes}
+    overlay = _osm.overlay("engelberg", lifts, slope_list, lambda r: r["note"].split(".")[0].strip(), _OSM_ALIASES, pano="engelberg")
+    return {"updated": _updated(), "lifts": lifts, "slopes": slopes, "slope_list": slope_list, "webcams": _webcams(), "snow": snow, "notes": notes,
+            "overlay": overlay}

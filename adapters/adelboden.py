@@ -51,6 +51,8 @@ RESORT = {
     "elev_top": 2362,                # Engstligenalp (Dossen lifts)
     "elev_base": 1068,               # Lenk
     "maps": [
+        # Drawn by the page from infosnow's own map (one sheet for Adelboden and Lenk), see _infosnow.py.
+        {"label": "Live map", "kind": "overlay", "id": "adelboden-lenk"},
         {"label": "Interactive map", "kind": "iframe", "url": "https://www.infosnow.ch/~apgmontagne/?id=62&lang=en&tab=map-wi"},
     ],
     "source_name": "infosnow.ch (Adelboden-Lenk)",
@@ -64,4 +66,7 @@ def fetch():
         snow_top="Sillerenbühl",     # 1974 m
         snow_base="Adelboden",       # 1350 m
         webcams=_webcams,
+        # infosnow map of id 62 covers Adelboden and Lenk (id 59 has no map of its own).
+        # At zoom 4 its tiles exist in rows 0..6 only (row 0 is empty sky), so 7 rows are shown.
+        maps=[{"id": "adelboden-lenk", "resort": 62, "zoom": 4, "rows": 7, "row0": 1}],
     )

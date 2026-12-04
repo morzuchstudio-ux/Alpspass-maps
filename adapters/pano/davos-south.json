@@ -1,0 +1,17 @@
+{
+  "resort": "davos",
+  "image": {"url": "https://prodsiscontrolpublic.blob.core.windows.net/public-assets/map/d001_panomap_sued_winter.jpg", "width": 2500, "height": 1200},
+  "lifts": [
+    ["Jakobshornbahn Sektion 1", [1107, 1052], [1104, 867]],
+    ["Jakobshornbahn Sektion 2", null, [1213, 585]],
+    ["Bräma Jet", null, [1080, 613]],
+    ["Clavadeler Bubble", [1384, 786], [1335, 585]],
+    ["Jatz Quattro", [1470, 696], [1368, 558]],
+    ["Rinerhornbahn", [2293, 1092], [2047, 790]],
+    ["Juonli I", [2033, 832], [1880, 657]],
+    ["Nüllisch I", [2141, 808], [2047, 557]],
+    ["Hubel", [1853, 873], [1796, 715]],
+    ["Pischabahn", [462, 725], [225, 475]]
+  ],
+  "points": []
+}

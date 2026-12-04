@@ -104,8 +104,8 @@
   .ov .casing { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; }
   .ov .line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .ov .slope.off { opacity: .55; }
-  .ov text { font: 600 34px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #0f2230; stroke: #fff; stroke-width: 9px; paint-order: stroke; stroke-linejoin: round; }
-  .ov text.place { font-weight: 500; font-style: italic; font-size: 30px; fill: #33485a; }
+  .ov text { font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: inherit; fill: #0f2230; stroke: #fff; stroke-width: inherit; paint-order: stroke; stroke-linejoin: round; }
+  .ov text.place { font-weight: 500; font-style: italic; fill: #33485a; }
   .ov .hl { stroke: #ffd400; }
   .maptip { display: none; position: absolute; z-index: 3; pointer-events: none; transform: translate(-50%, calc(-100% - 14px)); white-space: nowrap;
     background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
@@ -337,50 +337,65 @@ const PISTE = { blue: '#1f6fe0', red: '#dc2f2f', black: '#15191d', yellow: '#e2a
 const LIFT = { open: '#12974e', soon: '#e08a00', closed: '#c0362e', unknown: '#7a8894' };
 let ovData = null;
 
-function activeIsOverlay() {
+function activeMap() {
   const r = state.resorts.find(x => x.id === state.active);
-  const m = r && (r.maps || [])[Math.min(state.map, (r.maps || []).length - 1)];
-  return !!m && m.kind === 'overlay';
+  return r && (r.maps || [])[Math.min(state.map, (r.maps || []).length - 1)];
 }
+function activeIsOverlay() { const m = activeMap(); return !!m && m.kind === 'overlay'; }
+// A resort gives one live map as data.overlay, or several as data.overlays[<map id>].
+function overlayFor(m) {
+  const d = (state.data[state.active] || {}).data;
+  if (!d || !m || m.kind !== 'overlay') return null;
+  return (m.id && d.overlays && d.overlays[m.id]) || d.overlay || null;
+}
+// Base picture of a live map: Arosa-style tiles (base + x/y.ext), tiles from a URL template, or one image.
+const ovBase = o => o.tiles || o.image;
+// x0/y0: index of the first tile column/row (when the source's tile grid does not start at 0).
+const tileUrl = (t, x, y) => { x += t.x0 || 0; y += t.y0 || 0; return t.template ? t.template.replace('{x}', x).replace('{y}', y) : t.base + x + '/' + y + '.' + t.ext; };
 
 function drawOverlay() {
   const el = $('#ov'); if (!el) return;
-  const p = state.data[state.active], o = p && p.data && p.data.overlay;
+  const p = state.data[state.active], o = overlayFor(activeMap());
   ovData = o || null;
   if (!o) {
     $('#maphint').textContent = !p ? 'Loading the live map…' : 'The live map could not be built from the resort\'s data right now — use the official piste map tabs above.';
     return;
   }
-  const t = o.tiles, W = t.width, H = t.height;
+  const t = o.tiles, W = ovBase(o).width, H = ovBase(o).height;
   el.style.aspectRatio = W + ' / ' + H;
   if (!el.dataset.tiles) {                         // tiles are added once; a refresh only redraws the lines
     let imgs = '';
-    for (let y = 0; y < t.rows; y++) for (let x = 0; x < t.cols; x++)
-      imgs += `<img alt="" draggable="false" src="${esc(safeUrl(t.base + x + '/' + y + '.' + t.ext))}" style="left:${x * t.size / W * 100}%;top:${y * t.size / H * 100}%;width:calc(${t.size / W * 100}% + 1px)">`;
+    if (t) for (let y = 0; y < t.rows; y++) for (let x = 0; x < t.cols; x++)
+      imgs += `<img alt="" draggable="false" src="${esc(safeUrl(tileUrl(t, x, y)))}" style="left:${x * t.size / W * 100}%;top:${y * t.size / H * 100}%;width:calc(${t.size / W * 100}% + 1px)">`;
+    else imgs = `<img alt="" draggable="false" src="${esc(safeUrl(o.image.url))}" style="left:0;top:0;width:100%;height:100%">`;
     el.innerHTML = imgs + `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"></svg>`;
     el.dataset.tiles = '1';
   }
   const d = f => f.lines.map(l => 'M' + l.map(q => (q[0] * W).toFixed(1) + ' ' + (q[1] * H).toFixed(1)).join('L')).join('');
   const slopes = o.features.filter(f => f.t === 'slope'), lifts = o.features.filter(f => f.t === 'lift');
   const off = slopes.filter(f => f.status !== 'open'), on = slopes.filter(f => f.status === 'open');
-  let g = '';
-  off.forEach(f => g += `<path class="line slope off" d="${d(f)}" stroke="${PISTE[f.cat] || '#888'}" stroke-width="6" stroke-dasharray="4 14"/>`);
-  on.forEach(f => g += `<path class="casing" d="${d(f)}" stroke-width="15"/>`);
-  on.forEach(f => g += `<path class="line slope" d="${d(f)}" stroke="${PISTE[f.cat] || '#888'}" stroke-width="9"/>`);
-  lifts.forEach(f => g += `<path class="casing" d="${d(f)}" stroke-width="17"/>`);
+  // Widths and text sizes below are tuned for Arosa's 5632 px panorama; scale them to this picture's width.
+  const k = W / 5632 * (o.weight || 1), n = v => +(v * k).toFixed(2);
+  let g = o.fade ? `<rect width="${W}" height="${H}" fill="#fff" opacity="${o.fade}"/>` : '';   // veil over a busy base map
+  g += `<g style="font-size:${n(34)}px;stroke-width:${n(9)}px">`;
+  off.forEach(f => g += `<path class="line slope off" d="${d(f)}" stroke="${PISTE[f.cat] || '#888'}" stroke-width="${n(6)}" stroke-dasharray="${n(4)} ${n(14)}"/>`);
+  on.forEach(f => g += `<path class="casing" d="${d(f)}" stroke-width="${n(15)}"/>`);
+  on.forEach(f => g += `<path class="line slope" d="${d(f)}" stroke="${PISTE[f.cat] || '#888'}" stroke-width="${n(9)}"/>`);
+  lifts.forEach(f => g += `<path class="casing" d="${d(f)}" stroke-width="${n(17)}"/>`);
   lifts.forEach(f => {
-    g += `<path class="line" d="${d(f)}" stroke="${LIFT[f.status]}" stroke-width="10"/>`;
-    f.lines.forEach(l => [l[0], l[l.length - 1]].forEach(q => g += `<circle cx="${q[0] * W}" cy="${q[1] * H}" r="11" fill="#fff" stroke="${LIFT[f.status]}" stroke-width="6"/>`));
+    g += `<path class="line" d="${d(f)}" stroke="${LIFT[f.status]}" stroke-width="${n(10)}"/>`;
+    f.lines.forEach(l => [l[0], l[l.length - 1]].forEach(q => g += `<circle cx="${q[0] * W}" cy="${q[1] * H}" r="${n(11)}" fill="#fff" stroke="${LIFT[f.status]}" stroke-width="${n(6)}"/>`));
   });
-  g += '<path class="line hl" id="ovhl" d="" stroke-width="22" opacity=".75"/>';
-  (o.labels || []).forEach(l => g += `<text class="place" x="${l.x * W}" y="${l.y * H}" text-anchor="middle">${esc(l.name)}</text>`);
+  g += `<path class="line hl" id="ovhl" d="" stroke-width="${n(22)}" opacity=".75"/>`;
+  (o.labels || []).forEach(l => g += `<text class="place" style="font-size:${n(30)}px" x="${l.x * W}" y="${l.y * H}" text-anchor="${l.anchor === 'start' ? 'start' : 'middle'}">${esc(l.name)}</text>`);
   lifts.forEach(f => { const l = f.lines[0], a = l.length > 2 ? l[l.length >> 1] : [(l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2];
-    g += `<text x="${a[0] * W}" y="${a[1] * H - 22}" text-anchor="middle">${esc(f.name)}</text>`; });
+    g += `<text x="${a[0] * W}" y="${a[1] * H - n(22)}" text-anchor="middle">${esc(f.name)}</text>`; });
+  g += '</g>';
   $('svg', el).innerHTML = g;
   ovMark(null);
   $('#maphint').innerHTML = `<span class="legend"><span><i style="border-color:${LIFT.open}"></i>Lift open</span><span><i style="border-color:${LIFT.soon}"></i>Lift soon</span><span><i style="border-color:${LIFT.closed}"></i>Lift closed</span>
     <span><i style="border-color:${PISTE.blue}"></i><i style="border-color:${PISTE.red}"></i><i style="border-color:${PISTE.black}"></i>Slope open</span><span><i class="dash" style="border-color:${PISTE.blue}"></i>Slope closed (dashed)</span>
-    <span>Drawn by this page from the resort's live data. Point at a line for its name · pinch or + / − to zoom · drag to move.</span></span>`;
+    <span>Drawn by this page from the resort's live data${o.credit ? ' (' + esc(o.credit) + ')' : ''}. Point at a line for its name · pinch or + / − to zoom · drag to move.</span></span>`;
   applyView();
 }
 
@@ -406,7 +421,7 @@ function ovHit(cx, cy) {
 let ovSel = null;
 function ovPath(key) {
   if (!ovData || !key) return '';
-  const t = ovData.tiles;
+  const t = ovBase(ovData);
   return ovData.features.filter(f => f.key === key).map(f => f.lines.map(l => 'M' + l.map(q => (q[0] * t.width).toFixed(1) + ' ' + (q[1] * t.height).toFixed(1)).join('L')).join('')).join('');
 }
 function ovMark(key) {                               // key under the pointer (or null): light it on the map and in the list
@@ -423,7 +438,14 @@ function ovSelect(f) {                               // click on the map: show t
   if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 function ovFocus(key) {                              // click on a row: centre the map on that line
-  const fs = ovData ? ovData.features.filter(f => f.key === key) : []; if (!fs.length) return;
+  let fs = ovData ? ovData.features.filter(f => f.key === key) : [];
+  if (!fs.length) {                                  // not on this live map: switch to the live map that has it
+    const maps = (state.resorts.find(x => x.id === state.active) || {}).maps || [];
+    const i = maps.findIndex(m => { const o = overlayFor(m); return o && o.features.some(f => f.key === key); });
+    if (i < 0 || i === state.map) return;
+    state.map = i; renderMap();
+    fs = ovData ? ovData.features.filter(f => f.key === key) : []; if (!fs.length) return;
+  }
   ovSel = key;
   let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
   fs.forEach(f => f.lines.forEach(l => l.forEach(q => { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); })));

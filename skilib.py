@@ -46,8 +46,10 @@ shows the error on the resort tab. Never return invented data.
 """
 import html as _html
 import json
+import os
 import re
 import subprocess
+import time
 
 STATUSES = ("open", "closed", "soon", "unknown")
 # "soon" = opening later today / in preparation; "unknown" = source gives no information
@@ -55,9 +57,36 @@ STATUSES = ("open", "closed", "soon", "unknown")
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
 
 
+def _get_urllib(url, timeout, headers):
+    """Fallback for hosts without curl (e.g. serverless runtimes)."""
+    import gzip
+    import urllib.error
+    import urllib.request
+    import zlib
+    h = {"User-Agent": UA, "Accept": "*/*", "Accept-Encoding": "gzip, deflate"}
+    h.update(headers or {})
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
+            raw, enc = r.read(), (r.headers.get("Content-Encoding") or "").lower()
+    except urllib.error.HTTPError as e:
+        raise RuntimeError("%s answered with HTTP %s" % (url, e.code))
+    except Exception as e:
+        raise RuntimeError("Could not reach %s (%s)" % (url, e))
+    if "gzip" in enc:
+        raw = gzip.decompress(raw)
+    elif "deflate" in enc:
+        try:
+            raw = zlib.decompress(raw)
+        except zlib.error:
+            raw = zlib.decompress(raw, -zlib.MAX_WBITS)
+    return raw.decode("utf-8", "replace")
+
 def get(url, timeout=30, headers=None):
-    """GET a URL and return the body as text. Uses curl (always present on macOS)."""
-    cmd = ["curl", "-sS", "-L", "--compressed", "-m", str(timeout), "-A", UA]
+    """GET a URL and return the body as text. Uses curl (always present on macOS), else urllib."""
+    import shutil
+    if not shutil.which("curl"):
+        return _get_urllib(url, timeout, headers)
+    cmd =["curl", "-sS", "-L", "--compressed", "-m", str(timeout), "-A", UA]
     for k, v in (headers or {}).items():
         cmd += ["-H", "%s: %s" % (k, v)]
     cmd += ["-w", "\n%{http_code}", "--", url]
@@ -107,6 +136,33 @@ def slope(name, number="", difficulty="", status="unknown", note=""):
         difficulty = ""
     return {"name": (name or "").strip(), "number": str(number or "").strip(), "difficulty": difficulty,
             "status": status, "note": (note or "").strip()}
+
+
+_GEO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "adapters", "geo")
+_static = {}
+
+
+def static(name, build, max_age=24 * 3600):
+    """Map geometry that rarely changes (lift / piste lines, tile grids): read from adapters/geo/<name>.json,
+    which tools/bake_geometry.py writes, so a request never downloads the resort's big map files. Without
+    that file it is built live once and kept in memory for max_age seconds. Returns a fresh copy each time
+    (callers may change it). With the environment variable ALPSPASS_BAKE set, builds live and writes the file."""
+    path = os.path.join(_GEO, name + ".json")
+    if os.environ.get("ALPSPASS_BAKE"):
+        value = build()
+        os.makedirs(_GEO, exist_ok=True)
+        with open(path, "w") as fh:
+            json.dump(value, fh, ensure_ascii=False, separators=(",", ":"))
+        _static[name] = (None, value)
+    hit = _static.get(name)
+    if hit is None or (hit[0] is not None and time.time() - hit[0] > max_age):
+        if os.path.exists(path):
+            with open(path) as fh:
+                hit = (None, json.load(fh))           # baked: never expires
+        else:
+            hit = (time.time(), build())
+        _static[name] = hit
+    return json.loads(json.dumps(hit[1]))
 
 
 def webcam(name, url, image=None):

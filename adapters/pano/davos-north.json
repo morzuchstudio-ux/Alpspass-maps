@@ -1,0 +1,22 @@
+{
+  "resort": "davos",
+  "image": {"url": "https://prodsiscontrolpublic.blob.core.windows.net/public-assets/map/d001_panomap_nord_winter.jpg", "width": 2365, "height": 1200},
+  "lifts": [
+    ["Schiferbahn 2", null, [455, 495]],
+    ["Schiferbahn 1", [1285, 575], null],
+    ["Klosters - Gotschnaboden", [1518, 1068], [1309, 805]],
+    ["Gotschnaboden - Gotschnagrat", null, [1190, 677]],
+    ["Gipfelbahn", null, [395, 412]],
+    ["Parsennhüttenbahn", [863, 684], null],
+    ["Meierhofertäli", [569, 676], null],
+    ["Gruobenalp", [921, 763], [1124, 684]],
+    ["Madrisabahn", [1658, 1009], [1836, 695]],
+    ["Schaffürggli", [1843, 743], [2087, 573]],
+    ["Madrisa", [2152, 634], [2141, 465]],
+    ["Zügenhüttli", [2093, 856], [1984, 776]]
+  ],
+  "points": [
+    [9.838443, 46.808383, 275, 1092, "Parsennbahn Davos Dorf"],
+    [9.82360, 46.81940, 330, 800, "Parsennbahn Höhenweg"]
+  ]
+}
