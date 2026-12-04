@@ -4,6 +4,7 @@ import re
 import urllib.parse
 
 import skilib
+from adapters import _osm
 
 RESORT = {
     "id": "aletsch",
@@ -12,6 +13,9 @@ RESORT = {
     "elev_top": 2869,                # Eggishorn
     "elev_base": 759,                # Mörel valley station
     "maps": [
+        # The resort's own map (SISAG sismap) does not give its data to other sites, so the page draws its own
+        # from OpenStreetMap lines on swisstopo's winter map (see adapters/_osm.py).
+        {"label": "Live map", "kind": "overlay"},
         {"label": "Interactive map", "kind": "iframe", "url": "https://www.siscontrol.ch/b006/sismap/aletsch/2?language=en"},
     ],
     "source_name": "aletscharena.ch",
@@ -64,6 +68,21 @@ def _webcams():
         return cams[:16]
     except Exception:
         return []
+
+
+# Aletsch list name (start) -> OpenStreetMap lift name, where the two differ too much to pair by name.
+_OSM_ALIASES = {
+    "E - Riederalp – Moosfluh": "Gletscherbahn Moosfluh",
+    "H1 - Bettmeralp Talstation – Betten Dorf": "Betten Talstation - Betten Dorf",
+    "H2 - Betten Dorf – Bettmeralp": "Betten Dorf - Bettmeralp",
+    "H3 - Bettmeralp Talstation – Bettmeralp": "Betten - Bettmeralp",
+    "D1 - Trainerlift Alpenrose I": "Trainerlift Alpenrose I",
+    "D2 - Trainerlift Alpenrose II": "Trainerlift Alpenrose II",
+    "P - Trainerlift Bettmeralp": "Trainerlift",
+    "T1 - Trainerlift I Fiescheralp": "Trainerlift I",
+    "T2 - Trainerlift II Fiescheralp": "Trainerlift II",
+    "Q - Schräglift Alpmatten": "Schräglift Alpmatten",
+}
 
 
 def fetch():
@@ -135,4 +154,6 @@ def fetch():
             if "last snowfall" in rows and rows["last snowfall"][1]:
                 notes.append("Last snowfall: %s." % rows["last snowfall"][1])
 
-    return {"updated": _updated(page), "lifts": lifts, "slopes": slopes, "slope_list": slope_list, "webcams": _webcams(), "snow": snow, "notes": notes}
+    overlay = _osm.overlay("aletsch", lifts, slope_list, None, _OSM_ALIASES)
+    return {"updated": _updated(page), "lifts": lifts, "slopes": slopes, "slope_list": slope_list, "webcams": _webcams(), "snow": snow, "notes": notes,
+            "overlay": overlay}

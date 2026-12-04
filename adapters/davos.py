@@ -2,6 +2,7 @@
 import re
 
 import skilib
+from adapters import _osm
 
 RESORT = {
     "id": "davos",
@@ -10,6 +11,10 @@ RESORT = {
     "elev_top": 2844,                # Weissfluhgipfel
     "elev_base": 1124,               # Klosters Dorf (Madrisa valley station)
     "maps": [
+        # The resort's own map (SISAG sismap) does not give its data to other sites, so the page draws its own
+        # from OpenStreetMap lines on swisstopo's winter map (see adapters/_osm.py).
+        {"label": "Live map — North (Parsenn/Madrisa)", "kind": "overlay", "id": "north"},
+        {"label": "Live map — South (Jakobshorn/Rinerhorn/Pischa)", "kind": "overlay", "id": "south"},
         {"label": "North — Parsenn/Madrisa", "kind": "iframe", "url": "https://www.siscontrol.ch/d001/sismap/davos-nord/2"},
         {"label": "South — Pischa/Jakobshorn/Rinerhorn", "kind": "iframe", "url": "https://www.siscontrol.ch/d001/sismap/davos-sued/2"},
     ],
@@ -66,6 +71,42 @@ def _webcams():
         return cams[:16]
     except Exception:
         return []
+
+
+# Davos list name (start) -> OpenStreetMap lift name, where the two differ too much to pair by name.
+# "name#ref" picks one section of a lift that OSM draws under one name.
+_OSM_ALIASES = {
+    "Davos – Höhenweg I 1st section": "Parsennbahn#E1",
+    "Höhenweg – Weissfluhjoch I 2nd section": "Parsennbahn#E2",
+    "Weissfluhjoch – Weissfluhgipfel": "Gipfelbahn",
+    "Parsennhütte – Weissfluhjoch": "Parsennhüttenbahn",
+    "Rapid (Dorftäli)": "Parsenn Rapid",
+    "Schifer – Obersäss I 1st section": "Schiferbahn 1",
+    "Obersäss – Weissfluhjoch I 2nd section": "Schiferbahn 2",
+    "Davos - Ischalp I 1st section": "Jakobshornbahn Sektion 1",
+    "Jschalp - Jakobshorn I 2nd section": "Jakobshornbahn Sektion 2",
+    "Glaris – Jatzmeder": "Rinerhornbahn",
+    "Nülli |": ["Nüllisch I", "Nüllisch II"],
+    "Juonli |": ["Juonli I", "Juonli II"],
+    "Trainer |": "Juonlimeder Trainer",
+    "4seater gondola lift Madrisa": "Madrisabahn",
+    "Heidlift": "Heid",
+    "Dörfji – Pischa": "Pischabahn",
+    "Gessloch – Bolgen": "Geissloch",
+    "Standseilbahn Davos Platz - Schatzalp": "Schatzalp-Bahn",
+}
+
+
+# Two live maps, as the resort splits its own: areas (see _area) drawn on each.
+_SHEETS = {"north": ["Parsenn", "Madrisa", "Valley lifts Klosters"],
+           "south": ["Jakobshorn", "Rinerhorn", "Pischa", "Schatzalp", "Valley lifts Davos"]}
+
+
+def _area(row):
+    """Sub-area of a row ("Parsenn Davos. remark" -> "Parsenn"): pistes are numbered per area, and Parsenn's
+    Davos and Klosters sides share one numbering."""
+    a = row["note"].split(".")[0].strip()
+    return "Parsenn" if a.startswith("Parsenn") else a
 
 
 def fetch():
@@ -141,4 +182,6 @@ def fetch():
                 notes.append(t)
 
     # The lift report itself carries no "last changed" time.
-    return {"updated": None, "lifts": lifts, "slopes": slopes, "slope_list": slope_list, "webcams": _webcams(), "snow": snow, "notes": notes}
+    overlays = _osm.overlay("davos", lifts, slope_list, _area, _OSM_ALIASES, sheets=_SHEETS)
+    return {"updated": None, "lifts": lifts, "slopes": slopes, "slope_list": slope_list, "webcams": _webcams(), "snow": snow, "notes": notes,
+            "overlays": overlays}

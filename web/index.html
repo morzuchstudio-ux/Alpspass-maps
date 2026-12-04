@@ -375,8 +375,9 @@ function drawOverlay() {
   const slopes = o.features.filter(f => f.t === 'slope'), lifts = o.features.filter(f => f.t === 'lift');
   const off = slopes.filter(f => f.status !== 'open'), on = slopes.filter(f => f.status === 'open');
   // Widths and text sizes below are tuned for Arosa's 5632 px panorama; scale them to this picture's width.
-  const k = W / 5632, n = v => +(v * k).toFixed(2);
-  let g = `<g style="font-size:${n(34)}px;stroke-width:${n(9)}px">`;
+  const k = W / 5632 * (o.weight || 1), n = v => +(v * k).toFixed(2);
+  let g = o.fade ? `<rect width="${W}" height="${H}" fill="#fff" opacity="${o.fade}"/>` : '';   // veil over a busy base map
+  g += `<g style="font-size:${n(34)}px;stroke-width:${n(9)}px">`;
   off.forEach(f => g += `<path class="line slope off" d="${d(f)}" stroke="${PISTE[f.cat] || '#888'}" stroke-width="${n(6)}" stroke-dasharray="${n(4)} ${n(14)}"/>`);
   on.forEach(f => g += `<path class="casing" d="${d(f)}" stroke-width="${n(15)}"/>`);
   on.forEach(f => g += `<path class="line slope" d="${d(f)}" stroke="${PISTE[f.cat] || '#888'}" stroke-width="${n(9)}"/>`);
@@ -394,7 +395,7 @@ function drawOverlay() {
   ovMark(null);
   $('#maphint').innerHTML = `<span class="legend"><span><i style="border-color:${LIFT.open}"></i>Lift open</span><span><i style="border-color:${LIFT.soon}"></i>Lift soon</span><span><i style="border-color:${LIFT.closed}"></i>Lift closed</span>
     <span><i style="border-color:${PISTE.blue}"></i><i style="border-color:${PISTE.red}"></i><i style="border-color:${PISTE.black}"></i>Slope open</span><span><i class="dash" style="border-color:${PISTE.blue}"></i>Slope closed (dashed)</span>
-    <span>Drawn by this page from the resort's live data. Point at a line for its name · pinch or + / − to zoom · drag to move.</span></span>`;
+    <span>Drawn by this page from the resort's live data${o.credit ? ' (' + esc(o.credit) + ')' : ''}. Point at a line for its name · pinch or + / − to zoom · drag to move.</span></span>`;
   applyView();
 }
 
