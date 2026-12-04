@@ -209,46 +209,50 @@ def _labels(vb_root):
              "anchor": "start"} for o in out]
 
 
+def _geometry():
+    """Static part of the live map (baked by tools/bake_geometry.py): panorama tiles, every lift / slope line
+    by its source id ("L_58662"), place labels. The map page's config says where the panorama tiles and the SVG
+    line layers are; the viewer (Leaflet, CRS.Simple) stretches each SVG over the whole panorama, so SVG units /
+    viewBox = fraction."""
+    page = skilib.get(_PAGE, timeout=20)
+    m = re.search(r"\bconfig\s*=\s*(\{.*\});\s*$", page, re.M)
+    cfg = json.loads(m.group(1))
+    levels = cfg["zoomLevels"]
+    min_zoom = int(cfg.get("maxZoom") or 20) + 1 - len(levels)   # as the viewer computes it
+    idx = max(i for i, lv in enumerate(levels) if lv["size"][0] <= 4096)   # ~4096 px wide is plenty
+    w, h = int(levels[idx]["size"][0]), int(levels[idx]["size"][1])
+    tpl = cfg["panorama"].replace("{z}", str(min_zoom + idx))
+    if not tpl.startswith("https://") or "{x}" not in tpl or "{y}" not in tpl:
+        raise RuntimeError("Intermaps panorama tile URL not understood")
+    size = 256                                                     # Leaflet's default tile size
+    lines = {}
+    for path in [cfg["svgLayers"]["lift"]] + [p for p in cfg["svgLayers"]["others"] if re.search(r"/[LR]\.svg$", p)]:
+        root, vb = _svg(_MAP + path)
+        for g in root:
+            mm = re.fullmatch(r"([LR]_\d+)_group", g.get("id") or "")
+            if not mm:
+                continue
+            pg = next((c for c in g if c.get("id") == mm.group(1) + "_path"), None)
+            ln = _norm(_shape_lines(pg), vb) if pg is not None else []
+            if ln:
+                lines[mm.group(1)] = ln
+    try:
+        labels = _labels(_svg(_MAP + next(p for p in cfg["svgLayers"]["others"] if p.endswith("/text.svg"))))
+    except Exception:
+        labels = []
+    return {"tiles": {"template": tpl, "size": size, "cols": -(-w // size), "rows": -(-h // size), "width": w, "height": h},
+            "lines": lines, "labels": labels}
+
+
 def _overlay(rows):
     """Lift and slope lines of the Intermaps map on its own panorama painting, with live status.
-    rows: {"L_58662": (feature dict without lines), ...} keyed by the source id used in the SVG layers.
-    The map page's config says where the panorama tiles and the SVG line layers are; the viewer
-    (Leaflet, CRS.Simple) stretches each SVG over the whole panorama, so SVG units / viewBox = fraction."""
+    rows: {"L_58662": (feature dict without lines), ...} keyed by the source id used in the SVG layers."""
     try:
-        page = skilib.get(_PAGE, timeout=20)
-        m = re.search(r"\bconfig\s*=\s*(\{.*\});\s*$", page, re.M)
-        cfg = json.loads(m.group(1))
-        levels = cfg["zoomLevels"]
-        min_zoom = int(cfg.get("maxZoom") or 20) + 1 - len(levels)   # as the viewer computes it
-        idx = max(i for i, lv in enumerate(levels) if lv["size"][0] <= 4096)   # ~4096 px wide is plenty
-        w, h = int(levels[idx]["size"][0]), int(levels[idx]["size"][1])
-        tpl = cfg["panorama"].replace("{z}", str(min_zoom + idx))
-        if not tpl.startswith("https://") or "{x}" not in tpl or "{y}" not in tpl:
-            return None
-        size = 256                                                     # Leaflet's default tile size
-
-        feats = []
-        for path in [cfg["svgLayers"]["lift"]] + [p for p in cfg["svgLayers"]["others"] if re.search(r"/[LR]\.svg$", p)]:
-            root, vb = _svg(_MAP + path)
-            for g in root:
-                gid = (g.get("id") or "")
-                mm = re.fullmatch(r"([LR]_\d+)_group", gid)
-                if not mm or mm.group(1) not in rows:
-                    continue
-                pg = next((c for c in g if c.get("id") == mm.group(1) + "_path"), None)
-                lines = _norm(_shape_lines(pg), vb) if pg is not None else []
-                if lines:
-                    feats.append(dict(rows[mm.group(1)], lines=lines))
+        geo = skilib.static("intermaps-portes-du-soleil", _geometry)
+        feats = [dict(rows[sid], lines=ln) for sid, ln in geo["lines"].items() if sid in rows]
         if not feats:
             return None
-        try:
-            labels = _labels(_svg(_MAP + next(p for p in cfg["svgLayers"]["others"] if p.endswith("/text.svg"))))
-        except Exception:
-            labels = []
-        return {
-            "tiles": {"template": tpl, "size": size, "cols": -(-w // size), "rows": -(-h // size), "width": w, "height": h},
-            "features": feats, "labels": labels,
-        }
+        return {"tiles": geo["tiles"], "features": feats, "labels": geo["labels"]}
     except Exception:
         return None
 

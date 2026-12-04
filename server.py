@@ -23,6 +23,15 @@ import skilib  # noqa: E402
 PORT = int(os.environ.get("PORT", "8765"))
 RESORT_TTL = 5 * 60      # seconds a resort's live data is reused before fetching again
 WEATHER_TTL = 30 * 60
+MIN_REFRESH = 60         # a forced refresh (the page's Refresh button) reuses data younger than this
+
+# Shared caches (Vercel's edge, or any proxy) keep each answer for a while, so however many people open the
+# page, every resort's own servers see at most about one request per resort every few minutes.
+# stale-while-revalidate: an expired answer is still served at once while one request fetches a fresh one.
+CACHE_RESORT = "public, max-age=60, s-maxage=%d, stale-while-revalidate=1800" % RESORT_TTL
+CACHE_REFRESH = "public, max-age=0, s-maxage=%d" % MIN_REFRESH
+CACHE_ERROR = "public, max-age=0, s-maxage=60"
+CACHE_LIST = "public, max-age=300, s-maxage=3600"
 ZURICH = ZoneInfo("Europe/Zurich")
 
 # Tab order. Resorts not listed here are appended alphabetically.
@@ -53,7 +62,7 @@ def cached(key, ttl, fn, force=False):
     lock = _locks.setdefault(key, threading.Lock())
     with lock:
         hit = _cache.get(key)
-        if hit and not force and time.time() - hit[0] < ttl:
+        if hit and time.time() - hit[0] < (MIN_REFRESH if force else ttl):
             return hit[1]
         value = fn()
         _cache[key] = (time.time(), value)
@@ -135,25 +144,27 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=os.path.join(ROOT, "web"), **kw)
 
-    def _json(self, obj, status=200):
+    def _json(self, obj, status=200, cache="no-store"):
         body = json.dumps(obj).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache)
         self.end_headers()
         self.wfile.write(body)
 
     def do_GET(self):
         u = urlparse(self.path)
         if u.path == "/api/resorts":
-            return self._json([m.RESORT for m in ADAPTERS.values()])
+            return self._json([m.RESORT for m in ADAPTERS.values()], cache=CACHE_LIST)
         if u.path.startswith("/api/resort/"):
             rid = u.path.rsplit("/", 1)[1]
             if rid not in ADAPTERS:
                 return self._json({"error": "Unknown resort"}, 404)
             force = parse_qs(u.query).get("refresh") == ["1"]
-            return self._json(resort_payload(rid, force))
+            payload = resort_payload(rid, force)
+            cache = CACHE_ERROR if payload["error"] else CACHE_REFRESH if force else CACHE_RESORT
+            return self._json(payload, cache=cache)
         return super().do_GET()
 
     def end_headers(self):

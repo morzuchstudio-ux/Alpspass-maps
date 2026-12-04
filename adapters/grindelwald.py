@@ -13,7 +13,6 @@ Webcams are listed from grindelwald.swiss.
 """
 import html
 import re
-import time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
@@ -59,8 +58,6 @@ _DIFFICULTY = {"EASY": "blue", "MEDIUM": "red", "HARD": "black", "VARIANT": "yel
 _CONDITIONS = {"POWDER": "Powder", "HARD_PACKED": "Hard packed", "PACKED": "Packed", "WET": "Wet", "SPRING": "Spring snow",
                "ICY": "Icy", "VARIABLE": "Variable", "GRANULAR": "Granular", "SLUSHY": "Slushy", "UNAVAILABLE": None}
 _AVALANCHE = {"LOW": "low", "MODERATE": "moderate", "CONSIDERABLE": "considerable", "HIGH": "high", "VERY_HIGH": "very high"}
-_CACHE = {}            # static map geometry, kept for a few hours on a warm instance
-_CACHE_S = 6 * 3600
 _SVG = "{http://www.w3.org/2000/svg}"
 _XLINK = "{http://www.w3.org/1999/xlink}href"
 _NUM = re.compile(r"[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?")
@@ -86,15 +83,6 @@ def _webcams():
 
 
 # ---------------------------------------------------------------- live maps (maps.jungfrau.ch)
-
-def _cached(key, make):
-    hit = _CACHE.get(key)
-    if hit and time.time() - hit[0] < _CACHE_S:
-        return hit[1]
-    val = make()
-    _CACHE[key] = (time.time(), val)
-    return val
-
 
 def _mul(m, n):
     a, b, c, d, e, f = m
@@ -405,7 +393,7 @@ def _overlays(rows):
     out = {}
     try:
         with ThreadPoolExecutor(max_workers=3) as ex:
-            futs = {sid: ex.submit(_cached, "svg:" + name, lambda n=name: _sheet(n)) for sid, name, _size in _SHEETS}
+            futs = {sid: ex.submit(skilib.static, "jungfrau-" + name, lambda n=name: _sheet(n)) for sid, name, _size in _SHEETS}
             for sid, name, (w, h) in _SHEETS:
                 try:
                     s = futs[sid].result()

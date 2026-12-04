@@ -46,8 +46,10 @@ shows the error on the resort tab. Never return invented data.
 """
 import html as _html
 import json
+import os
 import re
 import subprocess
+import time
 
 STATUSES = ("open", "closed", "soon", "unknown")
 # "soon" = opening later today / in preparation; "unknown" = source gives no information
@@ -134,6 +136,33 @@ def slope(name, number="", difficulty="", status="unknown", note=""):
         difficulty = ""
     return {"name": (name or "").strip(), "number": str(number or "").strip(), "difficulty": difficulty,
             "status": status, "note": (note or "").strip()}
+
+
+_GEO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "adapters", "geo")
+_static = {}
+
+
+def static(name, build, max_age=24 * 3600):
+    """Map geometry that rarely changes (lift / piste lines, tile grids): read from adapters/geo/<name>.json,
+    which tools/bake_geometry.py writes, so a request never downloads the resort's big map files. Without
+    that file it is built live once and kept in memory for max_age seconds. Returns a fresh copy each time
+    (callers may change it). With the environment variable ALPSPASS_BAKE set, builds live and writes the file."""
+    path = os.path.join(_GEO, name + ".json")
+    if os.environ.get("ALPSPASS_BAKE"):
+        value = build()
+        os.makedirs(_GEO, exist_ok=True)
+        with open(path, "w") as fh:
+            json.dump(value, fh, ensure_ascii=False, separators=(",", ":"))
+        _static[name] = (None, value)
+    hit = _static.get(name)
+    if hit is None or (hit[0] is not None and time.time() - hit[0] > max_age):
+        if os.path.exists(path):
+            with open(path) as fh:
+                hit = (None, json.load(fh))           # baked: never expires
+        else:
+            hit = (time.time(), build())
+        _static[name] = hit
+    return json.loads(json.dumps(hit[1]))
 
 
 def webcam(name, url, image=None):

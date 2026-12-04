@@ -578,7 +578,7 @@ def _start_sheets(maps):
 
     def run(sheet):
         try:
-            results[sheet["id"]] = _sheet(sheet)
+            results[sheet["id"]] = skilib.static("infosnow-" + sheet["id"], lambda: _sheet(sheet))
         except Exception:
             results[sheet["id"]] = None        # a broken sheet is left out, never breaks the report
 
