@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alpspass — map editor</title>
+<style>
+:root { --bg:#eef1f4; --panel:#fff; --line:#d9e0e6; --ink:#17212b; --mut:#667682; --acc:#2563eb; --hot:#e0128a; }
+* { box-sizing: border-box; }
+.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.18em; fill: currentColor; }   /* Phosphor icons (MIT) */
+html, body { height: 100%; margin: 0; }
+body { font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg);
+  display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+button, select, input { font: inherit; color: inherit; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.bar a { color: var(--acc); text-decoration: none; }
+.grp { display: flex; gap: 4px; align-items: center; }
+.grp label { color: var(--mut); }
+.btn { border: 1px solid var(--line); background: #fff; border-radius: 7px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+.btn:hover { background: #f3f6f9; }
+.btn[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn.primary { background: var(--acc); color: #fff; border-color: var(--acc); font-weight: 600; }
+.btn.primary.dirty { box-shadow: 0 0 0 3px rgba(37,99,235,.25); }
+kbd { font: 11px ui-monospace, monospace; opacity: .6; margin-left: 3px; }
+select, input[type=text] { border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; background: #fff; }
+#msg { color: var(--mut); margin-left: auto; }
+#msg.err { color: #c0362e; font-weight: 600; }
+.wrap { display: grid; grid-template-columns: 310px 1fr; min-height: 0; }
+.side { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+.side .top { padding: 10px; display: grid; gap: 8px; border-bottom: 1px solid var(--line); }
+.seg { display: flex; gap: 4px; flex-wrap: wrap; }
+.seg .btn { flex: 1; padding: 4px 6px; }
+#list { list-style: none; margin: 0; padding: 4px 0; overflow: auto; flex: 1; }
+#list li { display: flex; gap: 8px; align-items: center; padding: 6px 10px; cursor: pointer; border-left: 3px solid transparent; }
+#list li:hover { background: #f3f6f9; }
+#list li.cur { background: #fdeaf5; border-left-color: var(--hot); }
+.num { min-width: 30px; text-align: center; color: #fff; border-radius: 5px; padding: 1px 5px; font-weight: 700; font-size: 12px; }
+.nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag { font-size: 11px; border-radius: 99px; padding: 1px 7px; white-space: nowrap; }
+.tag.ed { background: #dbe7ff; color: #1d4ed8; } .tag.no { background: #fff1d6; color: #9a5b00; }
+.tag.hid { background: #e6eaee; color: #56636e; } .tag.oth { background: #eef1f4; color: #7b8791; }
+.add { border-top: 1px solid var(--line); padding: 8px 10px; }
+.add summary { cursor: pointer; color: var(--acc); }
+.add form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.add form .wide { grid-column: 1 / -1; }
+#stage { position: relative; overflow: hidden; background: #cfd6dc; touch-action: none; user-select: none; -webkit-user-select: none; }
+#world { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; background: #fff; }
+#world img { position: absolute; display: block; max-width: none; pointer-events: none; }
+#svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#svg.pen { cursor: crosshair; } #svg.pan { cursor: grab; }
+#g path, #g rect, #g circle, #g line { vector-effect: non-scaling-stroke; }
+#g path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#marq { fill: rgba(37,99,235,.12); stroke: var(--acc); stroke-width: 1; }
+#card { position: absolute; left: 10px; top: 10px; max-width: min(560px, calc(100% - 20px)); background: rgba(255,255,255,.95); border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+#card b { font-size: 14px; }
+#help { position: absolute; left: 10px; bottom: 10px; right: 70px; background: rgba(23,33,43,.86); color: #fff; border-radius: 8px; padding: 6px 10px; font-size: 12px; pointer-events: none; }
+#zoom { position: absolute; right: 10px; bottom: 10px; display: grid; gap: 4px; }
+#zoom .btn { width: 34px; padding: 5px 0; font-size: 15px; }
+#tip { position: absolute; display: none; pointer-events: none; background: #17212b; color: #fff; border-radius: 6px; padding: 3px 8px; font-size: 12px; transform: translate(12px, 14px); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <a href="/" id="back"><svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"/></svg> Dashboard</a>
+  <div class="grp"><label>Resort</label><select id="resort"></select></div>
+  <div class="grp" id="sheetgrp"><label>Map</label><select id="sheet"></select></div>
+  <div class="grp">
+    <button class="btn" id="tSel" title="Move points and handles">Select<kbd>V</kbd></button>
+    <button class="btn" id="tPen" title="Draw paths: click = corner, click and drag = curve">Pen<kbd>P</kbd></button>
+  </div>
+  <div class="grp">
+    <button class="btn" id="undo" title="Undo (⌘Z)">↶</button>
+    <button class="btn" id="redo" title="Redo (⇧⌘Z)">↷</button>
+  </div>
+  <div class="grp">
+    <button class="btn" id="smooth" title="Give the selected points curve handles (all points if none selected)">Smooth<kbd>S</kbd></button>
+    <button class="btn" id="corner" title="Remove the handles of the selected points">Corner<kbd>C</kbd></button>
+    <button class="btn" id="del" title="Delete the selected points">Delete point<kbd>⌫</kbd></button>
+  </div>
+  <div class="grp"><label>Picture</label><input type="range" id="opacity" min="20" max="100" value="100" style="width:80px">
+    <label><input type="checkbox" id="others" checked> other lines</label>
+    <label id="reflabel" style="display:none" title="Screenshot of the resort's own map with its lifts and slopes, to trace over. Only in this editor."><input type="checkbox" id="refon" checked> resort's map</label></div>
+  <span id="msg"></span>
+  <button class="btn primary" id="save" title="Save (⌘S)">Save</button>
+</div>
+<div class="wrap">
+  <aside class="side">
+    <div class="top">
+      <div class="seg" id="kind"><button class="btn" data-k="slope">Slopes</button><button class="btn" data-k="lift">Lifts</button></div>
+      <input type="text" id="q" placeholder="Search by number or name…">
+      <div class="seg" id="filter"><button class="btn" data-f="all">All</button><button class="btn" data-f="missing">Not drawn</button><button class="btn" data-f="edited">Edited</button></div>
+    </div>
+    <ul id="list"></ul>
+    <details class="add"><summary><svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></svg> Add an item the resort does not list</summary>
+      <form id="addform">
+        <select name="t"><option value="slope">Slope</option><option value="lift">Lift</option></select>
+        <select name="cat"><option value="blue">Blue</option><option value="red">Red</option><option value="black">Black</option><option value="yellow">Yellow</option></select>
+        <input type="text" name="number" placeholder="Number" maxlength="20">
+        <input type="text" name="name" placeholder="Name" maxlength="120" required>
+        <button class="btn wide">Add and draw it</button>
+      </form>
+      <p style="color:var(--mut);margin:6px 0 0">The resort gives no open/closed status for such items, so they show as “No info”.</p>
+    </details>
+  </aside>
+  <div id="stage">
+    <div id="world"></div>
+    <svg id="svg"><g id="g"><g id="gOther"></g><g id="gGhost"></g><g id="gCur"></g><g id="gUi"></g></g><rect id="marq" width="0" height="0" visibility="hidden"/></svg>
+    <div id="card"></div>
+    <div id="tip"></div>
+    <div id="help"></div>
+    <div id="zoom"><button class="btn" data-z="in" title="Zoom in" aria-label="Zoom in"><svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></svg></button><button class="btn" data-z="out" title="Zoom out" aria-label="Zoom out"><svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z"/></svg></button><button class="btn" data-z="fit" title="Show the whole map" aria-label="Show the whole map"><svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M216,48V88a8,8,0,0,1-16,0V56H168a8,8,0,0,1,0-16h40A8,8,0,0,1,216,48ZM88,200H56V168a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H88a8,8,0,0,0,0-16Zm120-40a8,8,0,0,0-8,8v32H168a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V168A8,8,0,0,0,208,160ZM88,40H48a8,8,0,0,0-8,8V88a8,8,0,0,0,16,0V56H88a8,8,0,0,0,0-16Z"/></svg></button></div>
+  </div>
+</div>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https:\/\//.test(u || '') ? u : '#';
+const PISTE = { blue: '#1f6fe0', red: '#dc2f2f', black: '#15191d', yellow: '#e2a300' };
+const LIFTC = '#0f7a43', HOT = '#e0128a', ACC = '#2563eb';
+const colorOf = it => it.t === 'lift' ? LIFTC : (PISTE[it.cat] || '#7a8894');
+const f1 = v => +v.toFixed(2);
+
+const S = { resorts: [], rid: null, payload: null, doc: null, writable: false, sheets: [], sid: '', o: null, W: 1, H: 1,
+  items: new Map(), elsewhere: new Set(), ed: { features: {}, hidden: new Set() }, cur: null, paths: [], sel: new Set(), ap: -1,
+  tool: 'select', pen: null, list: 'slope', filter: 'all', q: '', dirty: false, undo: [], redo: [],
+  view: { s: 1, x: 0, y: 0 }, fit: 1, mouse: null, space: false, olines: new Map() };
+const stage = $('#stage'), svg = $('#svg'), world = $('#world');
+
+/* ---------- loading ---------- */
+function msg(t, err) { const m = $('#msg'); m.textContent = t || ''; m.classList.toggle('err', !!err); }
+
+async function init() {
+  S.resorts = await (await fetch('/api/resorts')).json();
+  $('#resort').innerHTML = S.resorts.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+  const [rid, sid] = decodeURIComponent(location.hash.slice(1)).split('/');
+  await openResort(S.resorts.some(r => r.id === rid) ? rid : S.resorts[0].id, sid);
+}
+
+async function openResort(rid, sid) {
+  msg('Loading the resort…');
+  $('#resort').value = rid;
+  let p, e;
+  try {
+    [p, e] = await Promise.all([fetch('/api/resort/' + rid + '?raw=1').then(r => r.json()), fetch('/api/edits/' + rid).then(r => r.json())]);
+  } catch (x) { return msg('Could not reach the local server.', true); }
+  S.rid = rid; S.payload = p; S.doc = e.doc || { version: 1, sheets: {} }; S.doc.sheets = S.doc.sheets || {}; S.writable = !!e.writable;
+  S.sheets = [];
+  const d = p.data;
+  if (d) (p.resort.maps || []).filter(m => m.kind === 'overlay').forEach(m => {
+    const multi = m.id && d.overlays && d.overlays[m.id];
+    const o = multi || d.overlay;
+    if (o && !S.sheets.some(x => x.id === (multi ? m.id : ''))) S.sheets.push({ id: multi ? m.id : '', label: m.label, o });
+  });
+  $('#sheet').innerHTML = S.sheets.map(x => `<option value="${esc(x.id)}">${esc(x.label)}</option>`).join('');
+  $('#sheetgrp').style.display = S.sheets.length > 1 ? '' : 'none';
+  if (!S.sheets.length) {
+    S.items = new Map(); S.cur = null; S.paths = []; world.innerHTML = ''; ['gOther', 'gGhost', 'gCur', 'gUi'].forEach(i => $('#' + i).innerHTML = '');
+    renderList(); renderCard();
+    return msg(p.error ? 'The resort\'s data could not be loaded: ' + p.error : 'This resort has no live map to edit right now.', true);
+  }
+  openSheet(S.sheets.some(x => x.id === sid) ? sid : S.sheets[0].id);
+  msg(S.writable ? '' : 'Read only: saving works on the local server only.', !S.writable);
+}
+
+const rowKeys = () => {                              // same rule as adapters/_edits.py: rows without a line get an "edit:" key
+  const d = S.payload.data, seen = {}, out = [];
+  const add = (t, r) => {
+    let key = r.key;
+    if (!key) { const base = `edit:${t}|${r.number || ''}|${r.name || ''}`, n = seen[base] || 0; seen[base] = n + 1; key = base + (n ? '#' + n : ''); }
+    out.push([key, t, r]);
+  };
+  (d.lifts || []).forEach(r => add('lift', r)); (d.slope_list || []).forEach(r => add('slope', r));
+  return out;
+};
+
+function openSheet(sid) {
+  const sh = S.sheets.find(x => x.id === sid); S.sid = sh.id; S.o = sh.o;
+  const b = sh.o.tiles || sh.o.image, W = S.W = b.width, H = S.H = b.height;
+  $('#sheet').value = sid;
+  history.replaceState(null, '', '#' + S.rid + (sid ? '/' + sid : ''));
+  S.items = new Map();
+  rowKeys().forEach(([key, t, r]) => { if (!S.items.has(key)) S.items.set(key, { key, t, name: r.name || '', number: r.number || '', cat: t === 'slope' ? r.difficulty : null, status: r.status, orig: [], row: true }); });
+  sh.o.features.forEach(f => {
+    let it = S.items.get(f.key);
+    if (!it) { it = { key: f.key, t: f.t, name: f.name || '', number: f.number || '', cat: f.cat, status: f.status, orig: [], row: false }; S.items.set(f.key, it); }
+    if (!it.cat && f.cat) it.cat = f.cat;
+    f.lines.forEach(l => it.orig.push(l.map(q => [q[0] * W, q[1] * H])));
+  });
+  const es = S.doc.sheets[sid] || {};
+  S.ed = { features: {}, hidden: new Set(es.hidden || []) };
+  for (const [k, e] of Object.entries(es.features || {})) {
+    S.ed.features[k] = { t: e.t, name: e.name, number: e.number || '', cat: e.cat || null,
+      paths: (e.paths || []).map(p => p.map(a => ({ x: a[0] * W, y: a[1] * H, ix: a[2] * W, iy: a[3] * H, ox: a[4] * W, oy: a[5] * H, sm: !!a[6] }))) };
+    if (!S.items.has(k)) S.items.set(k, { key: k, t: e.t, name: e.name, number: e.number || '', cat: e.cat, status: 'unknown', orig: [], row: false });
+  }
+  S.elsewhere = new Set();                           // drawn on one of the resort's other maps
+  S.sheets.filter(x => x.id !== sid).forEach(x => {
+    x.o.features.forEach(f => S.elsewhere.add(f.key));
+    Object.keys((S.doc.sheets[x.id] || {}).features || {}).forEach(k => S.elsewhere.add(k));
+  });
+  S.cur = null; S.paths = []; S.sel = new Set(); S.ap = -1; S.pen = null; S.undo = []; S.redo = []; S.dirty = false;
+  const t = sh.o.tiles; let h = '';
+  const turl = (x, y) => { x += t.x0 || 0; y += t.y0 || 0; return t.template ? t.template.replace('{x}', x).replace('{y}', y) : t.base + x + '/' + y + '.' + t.ext; };
+  if (t) for (let y = 0; y < t.rows; y++) for (let x = 0; x < t.cols; x++) h += `<img alt="" draggable="false" src="${esc(safeUrl(turl(x, y)))}" style="left:${x * t.size}px;top:${y * t.size}px;width:${t.size + 1}px">`;
+  else h = `<img alt="" draggable="false" src="${esc(safeUrl(sh.o.image.url))}" style="left:0;top:0;width:${W}px;height:${H}px">`;
+  world.style.width = W + 'px'; world.style.height = H + 'px'; world.innerHTML = h;
+  // Tracing reference: a screenshot of the resort's own map (made by tools/ref_shot.py), if there is one for this map.
+  $('#reflabel').style.display = 'none';
+  const ref = new Image(); ref.id = 'ref'; ref.alt = ''; ref.draggable = false;
+  ref.style.cssText = `left:0;top:0;width:${W}px;height:auto;display:${$('#refon').checked ? 'block' : 'none'}`;
+  ref.onload = () => { $('#reflabel').style.display = ''; }; ref.onerror = () => ref.remove();
+  const refName = '/ref/' + encodeURIComponent(S.rid + (sid ? '__' + sid : ''));
+  ref.src = refName + '.jpg';
+  // Optional <name>.json: the picture starts this many base-map pixels below the top (when it is shorter than the base).
+  fetch(refName + '.json').then(r => r.ok ? r.json() : null).then(j => { if (j && isFinite(j.y)) ref.style.top = +j.y + 'px'; }).catch(() => {});
+  world.appendChild(ref);
+  fitView(); setTool('select'); renderAll();
+}
+
+/* ---------- geometry ---------- */
+const node = (x, y) => ({ x, y, ix: 0, iy: 0, ox: 0, oy: 0, sm: false });
+const straight = (a, b) => !a.ox && !a.oy && !b.ix && !b.iy;
+const bez = (a, b, t) => { const u = 1 - t, c0 = u * u * u, c1 = 3 * u * u * t, c2 = 3 * u * t * t, c3 = t * t * t;
+  return [c0 * a.x + c1 * (a.x + a.ox) + c2 * (b.x + b.ix) + c3 * b.x, c0 * a.y + c1 * (a.y + a.oy) + c2 * (b.y + b.iy) + c3 * b.y]; };
+function flatten(p) {
+  const out = [[p[0].x, p[0].y]];
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1], b = p[i];
+    if (straight(a, b)) { out.push([b.x, b.y]); continue; }
+    const len = Math.hypot(a.ox, a.oy) + Math.hypot(b.x + b.ix - a.x - a.ox, b.y + b.iy - a.y - a.oy) + Math.hypot(b.ix, b.iy);
+    const n = Math.max(6, Math.min(40, Math.ceil(len / (S.W / 500))));
+    for (let k = 1; k <= n; k++) out.push(bez(a, b, k / n));
+  }
+  return out;
+}
+const dPath = p => { let d = `M${f1(p[0].x)} ${f1(p[0].y)}`;
+  for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i];
+    d += straight(a, b) ? `L${f1(b.x)} ${f1(b.y)}` : `C${f1(a.x + a.ox)} ${f1(a.y + a.oy)} ${f1(b.x + b.ix)} ${f1(b.y + b.iy)} ${f1(b.x)} ${f1(b.y)}`; }
+  return d; };
+const dLines = ls => ls.map(l => 'M' + l.map(q => f1(q[0]) + ' ' + f1(q[1])).join('L')).join('');
+
+function simplify(l, tol) {                          // Ramer–Douglas–Peucker: a dense line becomes a handful of points
+  if (l.length < 3) return l.slice();
+  const keep = new Uint8Array(l.length); keep[0] = keep[l.length - 1] = 1;
+  const st = [[0, l.length - 1]];
+  while (st.length) {
+    const [a, b] = st.pop(); let m = -1, md = tol;
+    const ax = l[a][0], ay = l[a][1], dx = l[b][0] - ax, dy = l[b][1] - ay, len = dx * dx + dy * dy || 1;
+    for (let i = a + 1; i < b; i++) {
+      const u = Math.max(0, Math.min(1, ((l[i][0] - ax) * dx + (l[i][1] - ay) * dy) / len));
+      const d = Math.hypot(ax + u * dx - l[i][0], ay + u * dy - l[i][1]);
+      if (d > md) { md = d; m = i; }
+    }
+    if (m > 0) { keep[m] = 1; st.push([a, m], [m, b]); }
+  }
+  return l.filter((_, i) => keep[i]);
+}
+const fromLines = ls => ls.map(l => simplify(l, Math.max(1, S.W / 2200)).map(q => node(q[0], q[1]))).filter(p => p.length > 1);
+
+function autoSmooth(p, i) {
+  const a = p[i], pr = p[i - 1], nx = p[i + 1];
+  if (!pr || !nx) { a.ix = a.iy = a.ox = a.oy = 0; a.sm = false; return; }
+  const dx = nx.x - pr.x, dy = nx.y - pr.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+  const dn = Math.hypot(nx.x - a.x, nx.y - a.y) / 3, dp = Math.hypot(pr.x - a.x, pr.y - a.y) / 3;
+  a.ox = ux * dn; a.oy = uy * dn; a.ix = -ux * dp; a.iy = -uy * dp; a.sm = true;
+}
+function split(pi, i, t) {                           // add a point on segment i..i+1 without changing the curve
+  const p = S.paths[pi], a = p[i], b = p[i + 1];
+  if (straight(a, b)) { p.splice(i + 1, 0, node(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)); return i + 1; }
+  const L = (u, v) => [u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t];
+  const P0 = [a.x, a.y], P1 = [a.x + a.ox, a.y + a.oy], P2 = [b.x + b.ix, b.y + b.iy], P3 = [b.x, b.y];
+  const A = L(P0, P1), B = L(P1, P2), C = L(P2, P3), D = L(A, B), E = L(B, C), M = L(D, E);
+  a.ox = A[0] - a.x; a.oy = A[1] - a.y; b.ix = C[0] - b.x; b.iy = C[1] - b.y;
+  p.splice(i + 1, 0, { x: M[0], y: M[1], ix: D[0] - M[0], iy: D[1] - M[1], ox: E[0] - M[0], oy: E[1] - M[1], sm: true });
+  return i + 1;
+}
+const reverse = p => { p.reverse(); p.forEach(a => { [a.ix, a.ox] = [a.ox, a.ix]; [a.iy, a.oy] = [a.oy, a.iy]; }); };
+
+/* ---------- state changes ---------- */
+const ser = () => JSON.stringify({ f: S.ed.features, h: [...S.ed.hidden], cur: S.cur, paths: S.paths });
+function snap() { S.undo.push(ser()); if (S.undo.length > 300) S.undo.shift(); S.redo = []; }
+function restore(j) {
+  const o = JSON.parse(j);
+  S.ed.features = o.f; S.ed.hidden = new Set(o.h); S.cur = o.cur;
+  S.paths = o.cur && o.f[o.cur] ? o.f[o.cur].paths : o.paths;
+  S.pen = null; S.sel = new Set(); S.ap = -1; S.dirty = true; renderAll();
+}
+function undo() { if (!S.undo.length) return; S.redo.push(ser()); restore(S.undo.pop()); }
+function redo() { if (!S.redo.length) return; S.undo.push(ser()); restore(S.redo.pop()); }
+function commit() {                                  // the current item now counts as edited
+  const it = S.items.get(S.cur), was = S.cur in S.ed.features;
+  S.ed.features[S.cur] = { t: it.t, name: it.name, number: it.number, cat: it.cat, paths: S.paths };
+  S.dirty = true; S.olines.delete(S.cur);
+  renderCur(); if (!was) renderList(); renderCard(); paintBar();
+}
+const linesOf = it => { const e = S.ed.features[it.key]; return e ? e.paths.filter(p => p.length > 1).map(flatten) : it.orig; };
+const isDrawn = it => linesOf(it).length > 0;
+
+function select(key, focus) {
+  finishPen();
+  S.cur = key; S.sel = new Set(); S.ap = -1;
+  if (key) {
+    const it = S.items.get(key), e = S.ed.features[key];
+    S.paths = e ? e.paths : fromLines(it.orig);
+    if (it.t !== S.list) S.list = it.t;
+    if (!S.paths.length) setTool('pen'); else if (focus) focusOn(linesOf(it));
+  } else S.paths = [];
+  renderAll();
+  const li = $('#list li.cur'); if (li) li.scrollIntoView({ block: 'nearest' });
+}
+function finishPen() {
+  if (!S.pen) return;
+  const p = S.paths[S.pen.p]; S.pen = null;
+  if (p) {
+    const n = p.length;
+    if (n > 1 && Math.hypot(p[n - 1].x - p[n - 2].x, p[n - 1].y - p[n - 2].y) < 4 / S.view.s) p.pop();   // the second click of a double-click
+    if (p.length < 2) S.paths.splice(S.paths.indexOf(p), 1);
+  }
+  S.sel = new Set(); if (S.cur) commit(); renderCur();
+}
+function setTool(t) { if (t !== 'pen') finishPen(); S.tool = t; svg.classList.toggle('pen', t === 'pen'); paintBar(); renderCur(); }
+const selList = () => [...S.sel].map(k => k.split(':').map(Number));
+function deleteNodes(list) {
+  const by = {}; list.forEach(([p, i]) => (by[p] = by[p] || []).push(i));
+  Object.keys(by).map(Number).sort((a, b) => b - a).forEach(p => {
+    by[p].sort((a, b) => b - a).forEach(i => S.paths[p].splice(i, 1));
+    if (S.paths[p].length < 2) S.paths.splice(p, 1);
+  });
+  S.sel = new Set(); S.pen = null; S.ap = -1;
+}
+function act(fn) { if (!S.cur) return; snap(); fn(); commit(); }
+const targets = () => S.sel.size ? selList() : S.paths.flatMap((p, pi) => (S.ap < 0 || S.ap === pi) ? p.map((_, i) => [pi, i]) : []);
+
+/* ---------- view ---------- */
+function fitView() {
+  const cw = stage.clientWidth, ch = stage.clientHeight;
+  S.fit = Math.min(cw / S.W, ch / S.H) * 0.96;
+  S.view = { s: S.fit, x: (cw - S.W * S.fit) / 2, y: (ch - S.H * S.fit) / 2 };
+  applyView();
+}
+function applyView() {
+  const v = S.view;
+  world.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})`;
+  $('#g').setAttribute('transform', `translate(${v.x} ${v.y}) scale(${v.s})`);
+  renderUi();
+}
+function zoomAt(cx, cy, k) {
+  const v = S.view, s2 = Math.max(S.fit * 0.5, Math.min(12, v.s * k)), r = s2 / v.s;
+  v.x = cx - (cx - v.x) * r; v.y = cy - (cy - v.y) * r; v.s = s2; applyView();
+}
+function focusOn(ls) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  ls.forEach(l => l.forEach(q => { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }));
+  if (x1 < x0) return;
+  const cw = stage.clientWidth, ch = stage.clientHeight;
+  const s = Math.max(S.fit, Math.min(4, 0.55 * Math.min(cw / Math.max(1, x1 - x0), ch / Math.max(1, y1 - y0))));
+  S.view = { s, x: cw / 2 - (x0 + x1) / 2 * s, y: ch / 2 - (y0 + y1) / 2 * s }; applyView();
+}
+const scr = e => { const b = stage.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+const toWorld = e => { const [x, y] = scr(e); return [(x - S.view.x) / S.view.s, (y - S.view.y) / S.view.s]; };
+
+/* ---------- drawing the screen ---------- */
+function renderAll() { renderOthers(); renderCur(); renderList(); renderCard(); paintBar(); }
+
+function renderOthers() {
+  S.olines = new Map(); let h = '';
+  if ($('#others').checked) for (const it of S.items.values()) {
+    if (it.key === S.cur || S.ed.hidden.has(it.key)) continue;
+    const ls = linesOf(it); if (!ls.length) continue;
+    S.olines.set(it.key, ls);
+    h += `<path d="${dLines(ls)}" stroke="#fff" stroke-width="${it.t === 'lift' ? 5 : 4.5}" opacity=".7"/><path d="${dLines(ls)}" stroke="${colorOf(it)}" stroke-width="${it.t === 'lift' ? 3 : 2.5}"${it.t === 'lift' ? ' stroke-dasharray="7 4"' : ''}/>`;
+  }
+  $('#gOther').innerHTML = h;
+}
+function renderCur() {
+  const it = S.cur && S.items.get(S.cur);
+  if (!it) { $('#gGhost').innerHTML = $('#gCur').innerHTML = $('#gUi').innerHTML = ''; return; }
+  $('#gGhost').innerHTML = (S.cur in S.ed.features) && it.orig.length ? `<path d="${dLines(it.orig)}" stroke="#444" stroke-width="1.5" stroke-dasharray="3 4" opacity=".7"/>` : '';
+  const hid = S.ed.hidden.has(S.cur);
+  $('#gCur').innerHTML = S.paths.map(p => `<path d="${dPath(p)}" stroke="#fff" stroke-width="7"/><path d="${dPath(p)}" stroke="${HOT}" stroke-width="3.5"${hid ? ' stroke-dasharray="6 6"' : ''}/>`).join('');
+  renderUi();
+}
+function renderUi() {
+  if (!S.cur) return;
+  const z = 1 / S.view.s; let h = '';
+  if (S.pen && S.mouse) {                              // rubber band from the last point to the pointer
+    const p = S.paths[S.pen.p], a = p && p[p.length - 1];
+    if (a) h += `<path d="M${a.x} ${a.y}C${a.x + a.ox} ${a.y + a.oy} ${S.mouse[0]} ${S.mouse[1]} ${S.mouse[0]} ${S.mouse[1]}" stroke="${HOT}" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  }
+  S.paths.forEach((p, pi) => p.forEach((a, i) => {
+    if (!S.sel.has(pi + ':' + i)) return;
+    [['i', a.ix, a.iy], ['o', a.ox, a.oy]].forEach(([, dx, dy]) => { if (dx || dy) h += `<line x1="${a.x}" y1="${a.y}" x2="${a.x + dx}" y2="${a.y + dy}" stroke="${ACC}" stroke-width="1.2"/><circle cx="${a.x + dx}" cy="${a.y + dy}" r="${4 * z}" fill="#fff" stroke="${ACC}" stroke-width="1.5"/>`; });
+  }));
+  S.paths.forEach((p, pi) => p.forEach((a, i) => {
+    const on = S.sel.has(pi + ':' + i), end = i === 0 || i === p.length - 1, r = (on ? 5 : 4) * z;
+    h += end ? `<circle cx="${a.x}" cy="${a.y}" r="${r * 1.15}" fill="${on ? ACC : '#fff'}" stroke="${ACC}" stroke-width="1.8"/>`
+             : `<rect x="${a.x - r}" y="${a.y - r}" width="${2 * r}" height="${2 * r}" fill="${on ? ACC : '#fff'}" stroke="${ACC}" stroke-width="1.5"/>`;
+  }));
+  $('#gUi').innerHTML = h;
+}
+function renderList() {
+  const q = S.q.trim().toLowerCase(), all = [...S.items.values()].filter(it => it.t === S.list);
+  const cnt = { all: all.length, missing: 0, edited: 0 };
+  const rows = all.filter(it => {
+    const edited = (it.key in S.ed.features) || S.ed.hidden.has(it.key), missing = !isDrawn(it) && !S.elsewhere.has(it.key);
+    if (missing) cnt.missing++; if (edited) cnt.edited++;
+    if (S.filter === 'missing' && !missing) return false;
+    if (S.filter === 'edited' && !edited) return false;
+    return !q || (it.number + ' ' + it.name).toLowerCase().includes(q);
+  }).sort((a, b) => (parseFloat(a.number) || 1e9) - (parseFloat(b.number) || 1e9) || a.number.localeCompare(b.number) || a.name.localeCompare(b.name));
+  $('#list').innerHTML = rows.map(it => {
+    const tags = [];
+    if (S.ed.hidden.has(it.key)) tags.push('<span class="tag hid">hidden</span>');
+    else if (!isDrawn(it)) tags.push(S.elsewhere.has(it.key) ? '<span class="tag oth">other map</span>' : '<span class="tag no">not drawn</span>');
+    if (it.key in S.ed.features) tags.push('<span class="tag ed">edited</span>');
+    return `<li data-key="${esc(it.key)}" class="${it.key === S.cur ? 'cur' : ''}"><span class="num" style="background:${colorOf(it)}">${esc(it.number || (it.t === 'lift' ? 'lift' : '–'))}</span><span class="nm" title="${esc(it.name)}">${esc(it.name || '(no name)')}</span>${tags.join('')}</li>`;
+  }).join('') || '<li style="color:var(--mut);cursor:default">Nothing here.</li>';
+  $('#kind').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === S.list)));
+  $('#filter').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.f === S.filter)); b.textContent = { all: 'All', missing: 'Not drawn', edited: 'Edited' }[b.dataset.f] + ' ' + cnt[b.dataset.f]; });
+}
+function renderCard() {
+  const it = S.cur && S.items.get(S.cur), c = $('#card');
+  if (!it) { c.innerHTML = '<span>Pick a lift or slope in the list, or click a line on the map, to fix or draw it.</span>'; return; }
+  const edited = S.cur in S.ed.features, hid = S.ed.hidden.has(S.cur);
+  c.innerHTML = `<span class="num" style="background:${colorOf(it)}">${esc(it.number || (it.t === 'lift' ? 'lift' : '–'))}</span>
+    <b>${it.t === 'lift' ? 'Lift' : (it.cat ? it.cat[0].toUpperCase() + it.cat.slice(1) + ' slope' : 'Slope')}${it.number ? ' ' + esc(it.number) : ''} · ${esc(it.name || '(no name)')}</b>
+    <span style="color:var(--mut)">${S.paths.length ? S.paths.length + (S.paths.length > 1 ? ' paths' : ' path') : 'not drawn yet — use the Pen'}</span>
+    <button class="btn" data-a="newpath" title="Start another separate path for this item">+ Path</button>
+    <button class="btn" data-a="delpath" ${S.ap >= 0 || S.sel.size ? '' : 'disabled'} title="Delete the whole selected path">Delete path</button>
+    <button class="btn" data-a="hide">${hid ? 'Show on map' : 'Hide on map'}</button>
+    <button class="btn" data-a="revert" ${edited || hid ? '' : 'disabled'} title="Throw away your changes to this item">Back to original</button>
+    <button class="btn" data-a="done">Done</button>`;
+}
+function paintBar() {
+  $('#tSel').setAttribute('aria-pressed', String(S.tool === 'select')); $('#tPen').setAttribute('aria-pressed', String(S.tool === 'pen'));
+  $('#undo').disabled = !S.undo.length; $('#redo').disabled = !S.redo.length;
+  const sv = $('#save'); sv.disabled = !S.writable; sv.classList.toggle('dirty', S.dirty); sv.textContent = S.dirty ? 'Save changes' : 'Saved';
+  $('#help').textContent = S.tool === 'pen'
+    ? (S.pen ? 'Pen: click = corner point · click and drag = curve · Enter, Esc or double-click = finish · ⌫ = remove last point · click another path\'s end = join'
+             : 'Pen: click empty map = start a new path · click an end point = continue it · click on the line = add a point · ⌥-click a point = delete it')
+    : 'Select: drag points and handles · ⌥-drag a handle = bend one side only · double-click a point = corner ↔ curve · double-click the line = add a point · Shift = select more · Space-drag = move the map · pinch = zoom';
+}
+
+/* ---------- hit tests (world units) ---------- */
+const tol = () => 8 / S.view.s;
+function hitHandle(w) {
+  const t = tol();
+  for (const [pi, i] of selList()) { const a = S.paths[pi] && S.paths[pi][i]; if (!a) continue;
+    if ((a.ox || a.oy) && Math.hypot(a.x + a.ox - w[0], a.y + a.oy - w[1]) < t) return { p: pi, i, k: 'o' };
+    if ((a.ix || a.iy) && Math.hypot(a.x + a.ix - w[0], a.y + a.iy - w[1]) < t) return { p: pi, i, k: 'i' }; }
+  return null;
+}
+function hitNode(w) {
+  let best = null, bd = tol();
+  S.paths.forEach((p, pi) => p.forEach((a, i) => { const d = Math.hypot(a.x - w[0], a.y - w[1]); if (d < bd) { bd = d; best = { p: pi, i }; } }));
+  return best;
+}
+function hitSeg(w) {
+  let best = null, bd = tol();
+  S.paths.forEach((p, pi) => { for (let i = 0; i + 1 < p.length; i++) {
+    const a = p[i], b = p[i + 1], N = straight(a, b) ? 1 : 30; let prev = [a.x, a.y];
+    for (let k = 1; k <= N; k++) {
+      const q = N === 1 ? [b.x, b.y] : bez(a, b, k / N), dx = q[0] - prev[0], dy = q[1] - prev[1], len = dx * dx + dy * dy || 1;
+      const u = Math.max(0, Math.min(1, ((w[0] - prev[0]) * dx + (w[1] - prev[1]) * dy) / len));
+      const d = Math.hypot(prev[0] + u * dx - w[0], prev[1] + u * dy - w[1]);
+      if (d < bd) { bd = d; best = { p: pi, i, t: (k - 1 + u) / N }; }
+      prev = q;
+    } } });
+  return best;
+}
+function hitOther(w) {
+  let best = null, bd = tol();
+  for (const [key, ls] of S.olines) { const bonus = S.items.get(key).t === 'lift' ? 0.7 : 1;
+    for (const l of ls) for (let i = 1; i < l.length; i++) {
+      const ax = l[i - 1][0], ay = l[i - 1][1], dx = l[i][0] - ax, dy = l[i][1] - ay, len = dx * dx + dy * dy || 1;
+      const u = Math.max(0, Math.min(1, ((w[0] - ax) * dx + (w[1] - ay) * dy) / len));
+      const d = Math.hypot(ax + u * dx - w[0], ay + u * dy - w[1]) * bonus;
+      if (d < bd) { bd = d; best = key; }
+    } }
+  return best;
+}
+
+/* ---------- pointer ---------- */
+let drag = null;
+svg.addEventListener('pointerdown', e => {
+  svg.setPointerCapture(e.pointerId);
+  $('#tip').style.display = 'none';
+  if (e.button === 1 || e.button === 2 || S.space) { drag = { type: 'pan', x: e.clientX, y: e.clientY }; return; }
+  if (e.button !== 0) return;
+  const w = toWorld(e);
+  if (!S.cur) { const o = hitOther(w); if (o) select(o); else drag = { type: 'pan', x: e.clientX, y: e.clientY }; return; }
+  S.tool === 'pen' ? penDown(e, w) : selDown(e, w);
+});
+function selDown(e, w) {
+  const h = hitHandle(w); if (h) { drag = { type: 'handle', ...h, snapped: false }; return; }
+  const n = hitNode(w);
+  if (n) {
+    const k = n.p + ':' + n.i;
+    if (e.shiftKey) { S.sel.has(k) ? S.sel.delete(k) : S.sel.add(k); } else if (!S.sel.has(k)) S.sel = new Set([k]);
+    S.ap = n.p; drag = { type: 'nodes', last: w, snapped: false }; renderUi(); renderCard(); return;
+  }
+  const sg = hitSeg(w); if (sg) { S.ap = sg.p; S.sel = new Set(); renderUi(); renderCard(); return; }
+  if (!e.shiftKey) S.sel = new Set();            // other lines: double-click switches to them (a single click would be too easy to do by accident)
+  S.ap = -1; drag = { type: 'marq', a: scr(e) }; renderUi(); renderCard();
+}
+function penDown(e, w) {
+  const n = hitNode(w);
+  if (S.pen) {
+    const p = S.paths[S.pen.p];
+    if (n && n.p === S.pen.p && n.i === p.length - 1) { finishPen(); return; }
+    if (n && n.p !== S.pen.p && (n.i === 0 || n.i === S.paths[n.p].length - 1)) {          // join two paths
+      snap(); const other = S.paths[n.p]; if (n.i !== 0) reverse(other);
+      p.push(...other); S.paths.splice(n.p, 1); S.pen = null; S.sel = new Set(); commit(); paintBar(); return;
+    }
+    snap(); const a = node(w[0], w[1]); p.push(a); S.sel = new Set([S.pen.p + ':' + (p.length - 1)]); commit(); drag = { type: 'pen', a }; return;
+  }
+  if (n) {
+    const p = S.paths[n.p];
+    if (e.altKey) { act(() => deleteNodes([[n.p, n.i]])); return; }
+    if (n.i === 0 || n.i === p.length - 1) {                                              // continue from this end
+      if (n.i === 0 && p.length > 1) reverse(p);
+      S.pen = { p: n.p }; S.ap = n.p; S.sel = new Set([n.p + ':' + (p.length - 1)]); paintBar(); renderCur(); return;
+    }
+    S.sel = new Set([n.p + ':' + n.i]); S.ap = n.p; renderUi(); return;
+  }
+  const sg = hitSeg(w);
+  if (sg) { snap(); const i = split(sg.p, sg.i, sg.t); S.sel = new Set([sg.p + ':' + i]); S.ap = sg.p; commit(); drag = { type: 'nodes', last: w, snapped: true }; return; }
+  snap(); const a = node(w[0], w[1]); S.paths.push([a]); S.pen = { p: S.paths.length - 1 }; S.ap = S.pen.p; S.sel = new Set([S.pen.p + ':0']); commit(); paintBar(); drag = { type: 'pen', a };
+}
+svg.addEventListener('pointermove', e => {
+  const w = toWorld(e); S.mouse = w;
+  if (!drag) {
+    if (S.pen) renderUi();
+    const tip = $('#tip'), over = S.tool !== 'pen' && !(S.cur && (hitNode(w) || hitSeg(w))) ? hitOther(w) : null;
+    if (over) { const it = S.items.get(over), [x, y] = scr(e); tip.textContent = (it.t === 'lift' ? 'Lift' : 'Slope') + (it.number ? ' ' + it.number : '') + ' · ' + it.name + (S.cur ? ' — double-click to edit this one instead' : ' — click to edit'); tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.style.display = 'block'; }
+    else tip.style.display = 'none';
+    return;
+  }
+  if (drag.type === 'pan') { S.view.x += e.clientX - drag.x; S.view.y += e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; applyView(); return; }
+  if (drag.type === 'marq') { const a = drag.a, b = scr(e), m = $('#marq');
+    m.setAttribute('x', Math.min(a[0], b[0])); m.setAttribute('y', Math.min(a[1], b[1])); m.setAttribute('width', Math.abs(a[0] - b[0])); m.setAttribute('height', Math.abs(a[1] - b[1])); m.setAttribute('visibility', 'visible'); drag.b = b; return; }
+  if (drag.type === 'pen') { const a = drag.a; a.ox = w[0] - a.x; a.oy = w[1] - a.y;
+    if (Math.hypot(a.ox, a.oy) < 3 / S.view.s) { a.ox = a.oy = a.ix = a.iy = 0; a.sm = false; }
+    else if (e.altKey) a.sm = false; else { a.ix = -a.ox; a.iy = -a.oy; a.sm = true; }
+    renderCur(); return; }
+  if (!drag.snapped) { if (drag.type === 'nodes' && Math.hypot(w[0] - drag.last[0], w[1] - drag.last[1]) < 2 / S.view.s) return; snap(); drag.snapped = true; drag.moved = true; }
+  if (drag.type === 'nodes') { const dx = w[0] - drag.last[0], dy = w[1] - drag.last[1]; drag.last = w; selList().forEach(([p, i]) => { S.paths[p][i].x += dx; S.paths[p][i].y += dy; }); drag.moved = true; renderCur(); return; }
+  if (drag.type === 'handle') {
+    const a = S.paths[drag.p][drag.i], me = drag.k === 'o' ? ['ox', 'oy'] : ['ix', 'iy'], op = drag.k === 'o' ? ['ix', 'iy'] : ['ox', 'oy'];
+    a[me[0]] = w[0] - a.x; a[me[1]] = w[1] - a.y;
+    if (e.altKey) a.sm = false;
+    else if (a.sm) { const L = Math.hypot(a[me[0]], a[me[1]]) || 1, ol = Math.hypot(a[op[0]], a[op[1]]); a[op[0]] = -a[me[0]] / L * ol; a[op[1]] = -a[me[1]] / L * ol; }
+    renderCur();
+  }
+});
+function endDrag(e) {
+  const d = drag; drag = null; if (!d) return;
+  if (d.type === 'marq') {
+    $('#marq').setAttribute('visibility', 'hidden');
+    if (d.b) { const v = S.view, x0 = (Math.min(d.a[0], d.b[0]) - v.x) / v.s, x1 = (Math.max(d.a[0], d.b[0]) - v.x) / v.s, y0 = (Math.min(d.a[1], d.b[1]) - v.y) / v.s, y1 = (Math.max(d.a[1], d.b[1]) - v.y) / v.s;
+      S.paths.forEach((p, pi) => p.forEach((a, i) => { if (a.x >= x0 && a.x <= x1 && a.y >= y0 && a.y <= y1) S.sel.add(pi + ':' + i); })); }
+    renderUi(); renderCard();
+  } else if (d.type === 'pen' || d.snapped) commit();
+}
+svg.addEventListener('pointerup', endDrag); svg.addEventListener('pointercancel', endDrag);
+svg.addEventListener('pointerleave', () => { $('#tip').style.display = 'none'; });
+svg.addEventListener('contextmenu', e => e.preventDefault());
+svg.addEventListener('dblclick', e => {
+  if (!S.cur) return;
+  if (S.tool === 'pen') { finishPen(); paintBar(); return; }
+  const w = toWorld(e), n = hitNode(w);
+  if (n) { act(() => { const a = S.paths[n.p][n.i]; if (a.ix || a.iy || a.ox || a.oy) { a.ix = a.iy = a.ox = a.oy = 0; a.sm = false; } else autoSmooth(S.paths[n.p], n.i); }); return; }
+  const sg = hitSeg(w); if (sg) { act(() => { const i = split(sg.p, sg.i, sg.t); S.sel = new Set([sg.p + ':' + i]); }); return; }
+  const o = hitOther(w); if (o) select(o);
+});
+svg.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (e.ctrlKey || e.metaKey) { const [cx, cy] = scr(e); zoomAt(cx, cy, Math.exp(-Math.max(-40, Math.min(40, e.deltaY)) * 0.01)); }
+  else { S.view.x -= e.deltaX; S.view.y -= e.deltaY; applyView(); }
+}, { passive: false });
+let g0 = 1;
+svg.addEventListener('gesturestart', e => { e.preventDefault(); g0 = S.view.s; });
+svg.addEventListener('gesturechange', e => { e.preventDefault(); const [cx, cy] = scr(e); zoomAt(cx, cy, g0 * e.scale / S.view.s); });
+svg.addEventListener('gestureend', e => e.preventDefault());
+
+/* ---------- keyboard and buttons ---------- */
+const doSmooth = () => act(() => targets().forEach(([p, i]) => autoSmooth(S.paths[p], i)));
+const doCorner = () => act(() => targets().forEach(([p, i]) => { const a = S.paths[p][i]; a.ix = a.iy = a.ox = a.oy = 0; a.sm = false; }));
+const doDelete = () => { if (S.pen) { act(() => { const p = S.paths[S.pen.p]; p.pop(); if (!p.length) { S.paths.splice(S.pen.p, 1); S.pen = null; S.sel = new Set(); } else S.sel = new Set([S.pen.p + ':' + (p.length - 1)]); }); paintBar(); } else if (S.sel.size) act(() => deleteNodes(selList())); };
+window.addEventListener('keydown', e => {
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+  const cmd = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+  if (cmd && k === 's') { e.preventDefault(); save(); return; }
+  if (cmd && k === 'z') { e.preventDefault(); finishPen(); e.shiftKey ? redo() : undo(); return; }
+  if (cmd) return;
+  if (e.key === ' ') { e.preventDefault(); S.space = true; svg.classList.add('pan'); return; }
+  if (k === 'v') setTool('select'); else if (k === 'p') setTool('pen');
+  else if (k === 's') doSmooth(); else if (k === 'c') doCorner();
+  else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); doDelete(); }
+  else if (e.key === 'Enter') { finishPen(); paintBar(); }
+  else if (e.key === 'Escape') { if (S.pen) { finishPen(); paintBar(); } else if (S.sel.size) { S.sel = new Set(); renderUi(); } else select(null); }
+  else if (e.key.startsWith('Arrow') && S.sel.size) { e.preventDefault(); const d = (e.shiftKey ? 10 : 1) / S.view.s, dx = e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0, dy = e.key === 'ArrowUp' ? -d : e.key === 'ArrowDown' ? d : 0;
+    act(() => selList().forEach(([p, i]) => { S.paths[p][i].x += dx; S.paths[p][i].y += dy; })); }
+  else if (e.key === '+' || e.key === '=') zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1.4);
+  else if (e.key === '-') zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1 / 1.4);
+  else if (e.key === '0') fitView();
+});
+window.addEventListener('keyup', e => { if (e.key === ' ') { S.space = false; svg.classList.remove('pan'); } });
+$('#tSel').onclick = () => setTool('select'); $('#tPen').onclick = () => setTool('pen');
+$('#undo').onclick = () => { finishPen(); undo(); }; $('#redo').onclick = redo;
+$('#smooth').onclick = doSmooth; $('#corner').onclick = doCorner; $('#del').onclick = doDelete;
+$('#opacity').oninput = e => { world.style.opacity = e.target.value / 100; };
+$('#others').onchange = renderOthers;
+$('#refon').onchange = e => { const r = $('#ref'); if (r) r.style.display = e.target.checked ? 'block' : 'none'; };
+$('#zoom').onclick = e => { const b = e.target.closest('button'); if (!b) return; b.dataset.z === 'fit' ? fitView() : zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, b.dataset.z === 'in' ? 1.4 : 1 / 1.4); };
+$('#kind').onclick = e => { const b = e.target.closest('button'); if (b) { S.list = b.dataset.k; renderList(); } };
+$('#filter').onclick = e => { const b = e.target.closest('button'); if (b) { S.filter = b.dataset.f; renderList(); } };
+$('#q').oninput = e => { S.q = e.target.value; renderList(); };
+$('#list').onclick = e => { const li = e.target.closest('li[data-key]'); if (li) select(li.dataset.key, true); };
+$('#card').onclick = e => {
+  const b = e.target.closest('button'); if (!b || !S.cur) return; const a = b.dataset.a;
+  if (a === 'done') select(null);
+  else if (a === 'newpath') { finishPen(); S.sel = new Set(); S.ap = -1; setTool('pen'); }
+  else if (a === 'delpath') { finishPen(); const p = S.ap >= 0 ? S.ap : selList()[0][0]; act(() => { S.paths.splice(p, 1); S.sel = new Set(); S.ap = -1; }); }
+  else if (a === 'hide') { finishPen(); snap(); S.ed.hidden.has(S.cur) ? S.ed.hidden.delete(S.cur) : S.ed.hidden.add(S.cur); S.dirty = true; renderAll(); }
+  else if (a === 'revert') { finishPen(); snap(); delete S.ed.features[S.cur]; S.ed.hidden.delete(S.cur); S.paths = fromLines(S.items.get(S.cur).orig); S.sel = new Set(); S.ap = -1; S.dirty = true; renderAll(); }
+};
+$('#addform').onsubmit = e => {
+  e.preventDefault(); const f = new FormData(e.target), t = f.get('t'), name = f.get('name').trim(), number = f.get('number').trim();
+  if (!name || !S.sheets.length) return;
+  const key = `custom:${t}|${number}|${name}`;
+  if (!S.items.has(key)) S.items.set(key, { key, t, name, number, cat: t === 'slope' ? f.get('cat') : null, status: 'unknown', orig: [], row: false });
+  e.target.reset(); e.target.closest('details').open = false; S.filter = 'all'; select(key);
+};
+const leave = () => !S.dirty || confirm('You have unsaved changes on this map. Leave without saving?');
+$('#resort').onchange = e => { if (leave()) openResort(e.target.value); else e.target.value = S.rid; };
+$('#sheet').onchange = e => { if (leave()) openSheet(e.target.value); else e.target.value = S.sid; };
+window.addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('resize', () => { const cw = stage.clientWidth, ch = stage.clientHeight; S.fit = Math.min(cw / S.W, ch / S.H) * 0.96; applyView(); });
+
+/* ---------- saving ---------- */
+$('#save').onclick = save;
+async function save() {
+  if (!S.writable || !S.sheets.length) return;
+  finishPen();
+  const W = S.W, H = S.H, r = v => +v.toFixed(5), feats = {};
+  for (const [k, e] of Object.entries(S.ed.features)) {
+    const paths = e.paths.filter(p => p.length > 1);
+    feats[k] = { t: e.t, name: e.name, number: e.number, cat: e.cat,
+      paths: paths.map(p => p.map(a => [r(a.x / W), r(a.y / H), r(a.ix / W), r(a.iy / H), r(a.ox / W), r(a.oy / H), a.sm ? 1 : 0])),
+      lines: paths.map(p => flatten(p).map(q => [r(q[0] / W), r(q[1] / H)])) };
+    if (!paths.length && !S.items.get(k).orig.length) delete feats[k];       // nothing drawn and nothing to replace
+  }
+  const doc = JSON.parse(JSON.stringify(S.doc));
+  doc.sheets[S.sid] = { features: feats, hidden: [...S.ed.hidden] };
+  msg('Saving…');
+  try {
+    const res = await fetch('/api/edits/' + S.rid, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Alpspass-Edit': '1' }, body: JSON.stringify(doc) });
+    const j = await res.json(); if (!res.ok) throw new Error(j.error || 'error');
+    S.doc = doc; S.dirty = false; paintBar(); msg('Saved ' + new Date().toLocaleTimeString() + ' — the dashboard shows it after a reload.');
+  } catch (x) { msg(String(x.message || x), true); }
+}
+init();
+</script>
+</body>
+</html>
