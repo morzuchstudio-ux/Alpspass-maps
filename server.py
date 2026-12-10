@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 import skilib  # noqa: E402
+from adapters import _edits  # noqa: E402
 
 PORT = int(os.environ.get("PORT", "8765"))
 RESORT_TTL = 5 * 60      # seconds a resort's live data is reused before fetching again
@@ -117,7 +118,7 @@ def weather(resort):
     }
 
 
-def resort_payload(rid, force=False):
+def resort_payload(rid, force=False, raw=False):
     mod = ADAPTERS[rid]
     out = {"resort": mod.RESORT, "data": None, "error": None, "weather": None, "weather_error": None}
 
@@ -128,6 +129,11 @@ def resort_payload(rid, force=False):
     try:
         got = cached("live:" + rid, RESORT_TTL, live, force)
         out["data"], out["fetched"] = got["data"], got["fetched"]
+        if not raw:                              # lay the hand-drawn map corrections over the live maps
+            try:
+                out["data"] = _edits.apply(rid, got["data"])
+            except Exception:
+                traceback.print_exc()
         upd = got["data"].get("updated")
         out["updated_age_min"] = age_minutes(upd) if upd else None
     except Exception as e:
@@ -161,11 +167,39 @@ class Handler(SimpleHTTPRequestHandler):
             rid = u.path.rsplit("/", 1)[1]
             if rid not in ADAPTERS:
                 return self._json({"error": "Unknown resort"}, 404)
-            force = parse_qs(u.query).get("refresh") == ["1"]
-            payload = resort_payload(rid, force)
-            cache = CACHE_ERROR if payload["error"] else CACHE_REFRESH if force else CACHE_RESORT
+            q = parse_qs(u.query)
+            force, raw = q.get("refresh") == ["1"], q.get("raw") == ["1"]   # raw = without map corrections (editor)
+            payload = resort_payload(rid, force, raw)
+            # On your own computer nothing is cached, so a map correction shows on the next reload.
+            cache = "no-store" if raw or not os.environ.get("VERCEL") else CACHE_ERROR if payload["error"] else CACHE_REFRESH if force else CACHE_RESORT
             return self._json(payload, cache=cache)
+        if u.path.startswith("/api/edits/"):
+            rid = u.path.rsplit("/", 1)[1]
+            if rid not in ADAPTERS:
+                return self._json({"error": "Unknown resort"}, 404)
+            return self._json({"doc": _edits.load(rid) or {"version": 1, "sheets": {}}, "writable": self._can_edit()})
         return super().do_GET()
+
+    def _can_edit(self):
+        # Map corrections are saved to files in this folder: only on your own computer, never on the hosted site.
+        return not os.environ.get("VERCEL") and self.client_address[0] in ("127.0.0.1", "::1")
+
+    def do_POST(self):
+        u = urlparse(self.path)
+        rid = u.path.rsplit("/", 1)[1]
+        if not u.path.startswith("/api/edits/") or rid not in ADAPTERS:
+            return self._json({"error": "Not found"}, 404)
+        # The custom header cannot be sent by another website without a permission this server never gives.
+        if not self._can_edit() or self.headers.get("X-Alpspass-Edit") != "1":
+            return self._json({"error": "Saving map corrections only works on the local server"}, 403)
+        try:
+            size = int(self.headers.get("Content-Length") or 0)
+            if not 0 < size <= 20 * 1024 * 1024:
+                raise ValueError("bad size")
+            _edits.save(rid, json.loads(self.rfile.read(size).decode("utf-8")))
+        except Exception as e:
+            return self._json({"error": "Could not save: %s" % (str(e) or e.__class__.__name__)}, 400)
+        return self._json({"ok": True})
 
     def end_headers(self):
         if not self.path.startswith("/api/"):

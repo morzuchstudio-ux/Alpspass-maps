@@ -1,0 +1,68 @@
+{
+ "grindelwald": {
+  "grindelwald-wengen": [
+   "#f0f4f7",
+   "#a8b0bf"
+  ],
+  "grindelwald-first": [
+   "#f0f4f7",
+   "#e2dfe9"
+  ],
+  "muerren-schilthorn": [
+   "#f0f4f7",
+   "#aaadbd"
+  ]
+ },
+ "laax": {
+  "": [
+   "#0060a5",
+   "#b4c9da"
+  ]
+ },
+ "arosa-lenzerheide": {
+  "": [
+   "#129bcb",
+   "#c3d1dd"
+  ]
+ },
+ "davos": {
+  "north": [
+   "#7c9cd0",
+   "#d8dde5"
+  ],
+  "south": [
+   "#6e98cd",
+   "#d1d8e1"
+  ]
+ },
+ "engelberg": {
+  "": [
+   "#aec3d1",
+   "#c1cbca"
+  ]
+ },
+ "aletsch": {
+  "": [
+   "#98d6ef",
+   "#c1d6e5"
+  ]
+ },
+ "verbier": {
+  "4vallees": [
+   "#45649d",
+   "#a7b3c9"
+  ]
+ },
+ "adelboden": {
+  "adelboden-lenk": [
+   "#72afcd",
+   "#afbec8"
+  ]
+ },
+ "portes-du-soleil": {
+  "": [
+   "#7bc1ff",
+   "#6aacde"
+  ]
+ }
+}

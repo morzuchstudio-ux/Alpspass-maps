@@ -13,93 +13,134 @@
 </script>
 <style>
   :root {
-    --bg: #eef2f5; --card: #ffffff; --ink: #0f2230; --muted: #5d7080; --line: #dde4ea;
-    --accent: #0b4a78; --accent-soft: #e3eef6; --mapbg: #dfe7ec;
-    --open: #17874a; --open-soft: #e2f4ea;
-    --soon: #b86a00; --soon-soft: #fdf0db;
-    --closed: #b93a32; --closed-soft: #fbe6e4;
-    --unknown: #7a8894; --unknown-soft: #e9edf0;
+    --bg: #f5f5f5; --card: #ffffff; --ink: #111111; --muted: #5f5f5f; --line: #e2e2e2;
+    --accent: #111111; --accent-soft: #ececec; --mapbg: #e6e6e6;
+    --open: #12703c; --open-soft: #e2f4ea;
+    --soon: #8a5000; --soon-soft: #fdf0db;
+    --closed: #a8302a; --closed-soft: #fbe6e4;
+    --unknown: #5f5f5f; --unknown-soft: #ececec; --info-soft: #dcebfb; --sun: #b97a00;
     --radius: 14px;
   }
   :root[data-theme="dark"] {
-    --bg: #0d151b; --card: #16212a; --ink: #e8eef2; --muted: #93a4b1; --line: #263440;
-    --accent: #7cc0ee; --accent-soft: #1b3345; --mapbg: #1c2933;
+    --bg: #0a0a0a; --card: #161616; --ink: #f5f5f5; --muted: #a6a6a6; --line: #2c2c2c;
+    --accent: #ffffff; --accent-soft: #2a2a2a; --mapbg: #222222;
     --open: #4ccb85; --open-soft: #143424; --soon: #f0b04a; --soon-soft: #3a2c12;
-    --closed: #f0807a; --closed-soft: #3b1c1a; --unknown: #93a4b1; --unknown-soft: #222e38;
+    --closed: #f0807a; --closed-soft: #3b1c1a; --unknown: #a6a6a6; --unknown-soft: #2a2a2a; --info-soft: #14304f; --sun: #f0b04a;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   a { color: var(--accent); }
   button { font: inherit; color: inherit; cursor: pointer; }
+  :root { color-scheme: light; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  ::selection { background: var(--accent); color: var(--card); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  a { text-underline-offset: 2px; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
+  h1, h2 { text-wrap: balance; } p, li { text-wrap: pretty; }
+  button, a, .lifts li, .cam { transition: background-color .16s ease-out, border-color .16s ease-out, color .16s ease-out; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+  /* Small drawn icons that sit in a line of text */
+  .ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.18em; fill: currentColor; }
 
-  .top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; background: var(--card); border-bottom: 1px solid var(--line); }
-  .tabs { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; padding: 8px 20px 0; scrollbar-width: thin; }
-  .tab { flex: none; display: flex; align-items: center; gap: 8px; padding: 9px 12px 11px; border: 0; background: none; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 600; white-space: nowrap; }
-  .tab:hover { color: var(--ink); }
-  .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-  .pill { font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: var(--unknown-soft); color: var(--unknown); font-variant-numeric: tabular-nums; }
-  .pill.has-open { background: var(--open-soft); color: var(--open); }
-  .pill.err { background: var(--closed-soft); color: var(--closed); }
-  .theme { flex: none; margin: 0 20px 0 8px; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font-size: 16px; line-height: 1; }
-  .theme:hover { border-color: var(--accent); }
-
-  main { max-width: 1500px; margin: 0 auto; padding: 22px 24px 60px; }
-  .hero { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: stretch; justify-content: space-between; margin-bottom: 16px; }
-  .hero h1 { margin: 0 0 4px; font-size: 30px; letter-spacing: -.02em; }
-  .hero .src { color: var(--muted); font-size: 13px; }
-  .updated { display: flex; align-items: center; gap: 16px; padding: 12px 18px; border-radius: var(--radius); background: var(--unknown-soft); color: var(--unknown); }
+  .top { position: sticky; top: 0; z-index: 10; background: var(--card); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 1500px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 7px 24px; }
+  .bar h1 { margin: 0 0 0 -10px; font-size: 20px; letter-spacing: -.01em; line-height: 1.2; }
+  .switch { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; border: 0; border-radius: 10px; background: none; font-weight: 800; text-align: left; }
+  .switch:hover, .switch[aria-expanded="true"] { background: var(--accent-soft); }
+  .switch small { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0; white-space: nowrap; }
+  .switch .ic { color: var(--muted); transition: transform .16s ease-out; } .switch[aria-expanded="true"] .ic { transform: rotate(180deg); }
+  .src { color: var(--muted); font-size: 13px; }
+  .updated { margin-left: auto; display: inline-flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; padding: 5px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; background: var(--unknown-soft); color: var(--unknown); }
+  .updated b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .updated.fresh { background: var(--open-soft); color: var(--open); }
   .updated.stale { background: var(--soon-soft); color: var(--soon); }
   .updated.old { background: var(--closed-soft); color: var(--closed); }
-  .updated .lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; }
-  .updated .when { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; color: var(--ink); }
-  .updated .ago { font-size: 13px; font-weight: 600; }
-  .refresh { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 8px 12px; font-weight: 600; color: var(--ink); }
-  .refresh:hover { border-color: var(--accent); }
+  .refresh, .theme { flex: none; height: 36px; border: 1px solid var(--line); background: var(--card); border-radius: 99px; color: var(--ink); }
+  .refresh { display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; font-size: 14px; font-weight: 700; white-space: nowrap; background: var(--ink); border-color: var(--ink); color: var(--card); }
+  .refresh:hover { opacity: .82; } .refresh:active { opacity: .7; }
+  .theme { width: 36px; display: grid; place-items: center; font-size: 17px; }
+  .theme:hover { border-color: var(--accent); }
+  .theme:active, .zoombtns button:active { background: var(--accent-soft); }
+  @media (max-width: 700px) { .bar { padding: 7px 14px; } .bar h1 { flex: 1 1 0; min-width: 60%; } .switch small { display: none; } .mapview { height: 62vh; min-height: 300px; } .refresh span { display: none; } .refresh { padding: 0 9px; } .updated { margin-left: 0; order: 5; } .src { order: 6; } }
+  /* Resort picker: tiles that open under the bar */
+  .resorts { max-width: 1500px; margin: 0 auto; padding: 4px 24px 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; max-height: 70vh; overflow-y: auto; }
+  .resorts[hidden] { display: none; }
+  .tile { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); text-align: left; }
+  .tile:hover { border-color: var(--accent); }
+  .tile[aria-current="true"] { background: var(--accent-soft); border-color: var(--accent); }
+  .tile .n { font-weight: 700; line-height: 1.25; }
+  .tile img { flex: none; width: 36px; height: 36px; border-radius: 8px; object-fit: contain; background: #fff; }
 
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
-  .stat .k { font-size: 12px; color: var(--muted); font-weight: 600; }
-  .stat .v { font-size: 26px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  .stat .v small { font-size: 15px; font-weight: 600; color: var(--muted); }
-  .stat .s { font-size: 12px; color: var(--muted); }
+  @media (max-width: 700px) { .resorts { padding: 4px 14px 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  main { max-width: 1500px; margin: 0 auto; padding: 14px 24px 60px; }
+  @media (max-width: 700px) { main { padding: 12px 14px 48px; } }
+  /* Key numbers: one slim line of icons and figures */
+  .stats { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; margin-bottom: 10px; padding: 6px 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .stat { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+  .stat svg { align-self: center; flex: none; width: 21px; height: 21px; fill: var(--ink); }
+  .stat b { font-size: 17px; font-weight: 800; color: var(--ink); letter-spacing: -.01em; }
+  .stat + .stat.sub { margin-left: -8px; }
 
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
-  .card h2 { margin: 0; font-size: 16px; }
+  .card h2 { margin: 0; font-size: 17px; }
   .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
   .card-body { padding: 14px 16px; }
   .seg { display: flex; flex-wrap: wrap; gap: 4px; }
-  .seg button { border: 1px solid var(--line); background: none; border-radius: 99px; padding: 4px 11px; font-size: 13px; font-weight: 600; color: var(--muted); }
-  .seg button[aria-pressed="true"] { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+  .seg button { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; border: 1px solid var(--line); background: none; border-radius: 99px; padding: 4px 12px; font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .seg button:hover { color: var(--ink); border-color: var(--muted); }
+  @media (pointer: coarse) { .seg button { min-height: 40px; padding: 4px 16px; } }
+  .seg button[aria-pressed="true"], .seg button[aria-pressed="true"]:hover { background: none; border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
 
   /* Map */
   /* Stage: list of lifts/slopes on the left, map on the right. The map sets the height; the list scrolls inside. */
-  .stage { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+  /* One window: the list on the left and the map on the right share a frame */
+  .stage { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); margin-bottom: 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .stage .card { border: 0; border-radius: 0; background: none; }
+  #listbox { border-right: 1px solid var(--line); }
+  .ltabs { display: flex; gap: 18px; }
+  .ltabs button { border: 0; border-bottom: 2px solid transparent; background: none; padding: 3px 0 5px; font-size: 17px; font-weight: 700; color: var(--muted); }
+  .ltabs button:hover { color: var(--ink); }
+  .ltabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+  .ltabs small { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .legendbox { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 6px; max-width: calc(100% - 72px); }
+  .legendbox > button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); font-size: 13px; font-weight: 700; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+  .legendbox > button:hover { border-color: var(--ink); }
+  .legendbox > button[aria-expanded="true"] .ic { transform: rotate(180deg); }
+  .legendbox .legend { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: #111; border-color: #e2e2e2; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }   /* always light: it shows the map's own line colours */
+  .legendbox [hidden] { display: none; }
+  .switch img { flex: none; width: 28px; height: 28px; border-radius: 7px; object-fit: contain; background: #fff; }
   #listbox { position: relative; min-height: 420px; }
   #listbox > .card { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
   #listbox .card-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: 6px; }
   #listbox .lifts { columns: auto; }
+  .stage.narrow { grid-template-columns: 48px minmax(0, 1fr); }
+  .sidebtn { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin-left: auto; border: 1px solid var(--line); border-radius: 99px; background: none; font-size: 16px; }
+  .sidebtn:hover { border-color: var(--ink); }
+  #statf { flex-basis: 100%; }
+  .rail { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 0; border: 0; border-radius: 0; background: none; font-weight: 700; font-size: 16px; }
+  .rail:hover { background: var(--accent-soft); }
+  .rail span { writing-mode: vertical-rl; font-size: 13px; letter-spacing: .01em; }
+  @media (max-width: 980px) { .rail { flex-direction: row; padding: 10px 14px; } .rail span { writing-mode: horizontal-tb; } }
   @media (max-width: 980px) {
     .stage { grid-template-columns: 1fr; }
-    #listbox { order: 2; min-height: 0; }
+    #listbox { order: 2; min-height: 0; border-right: 0; border-top: 1px solid var(--line); }
     #listbox > .card { position: static; max-height: 70vh; }
   }
   .map { overflow: hidden; }
   .maptools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-  .mapview { position: relative; overflow: hidden; height: min(74vh, 820px); min-height: 460px; background: var(--mapbg); touch-action: none; }
-  .mapview .mapel { display: block; border: 0; width: 100%; height: 100%; }
-  /* Smooth mode: the map is laid out at twice the size and scaled by us, so our own zoom stays sharp. */
-  .mapview.smooth .mapel { position: absolute; left: 0; top: 0; width: 200%; height: 200%; transform-origin: 0 0; max-width: none; }
-  .mapview.smooth img.mapel { height: auto; user-select: none; }
-  .mapcover { display: none; position: absolute; inset: 0; cursor: grab; }
-  .mapview.smooth .mapcover { display: block; }
+  .mapview { position: relative; overflow: hidden; height: min(78vh, 900px); min-height: 460px; background: var(--mapbg); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  /* The map is laid out at twice the box width and scaled by us, so our own zoom stays sharp. */
+  .mapel { position: absolute; left: 0; top: 0; display: block; width: 200%; height: auto; overflow: hidden; transform-origin: 0 0; will-change: transform; }
+  .mapcover { position: absolute; inset: 0; cursor: grab; }
   .mapcover.drag { cursor: grabbing; }
-  .zoombtns { display: none; position: absolute; right: 12px; bottom: 12px; flex-direction: column; gap: 6px; }
-  .mapview.smooth .zoombtns { display: flex; }
-  .zoombtns button { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 18px; font-weight: 700; line-height: 1; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
-  /* Own live map (resorts that do not allow embedding): panorama tiles + lines drawn from the resort's data */
-  .mapview.smooth div.mapel { height: auto; overflow: hidden; }
-  .ov img { position: absolute; display: block; user-select: none; }
+  .zoombtns { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .zoombtns button:hover { border-color: var(--accent); }
+  .zoombtns button { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 18px; font-weight: 700; line-height: 1; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+  @media (pointer: coarse) { .zoombtns button { width: 44px; height: 44px; } .legendbox > button { height: 44px; } }
+  /* Panorama tiles + lines drawn from the resort's data */
+  .ov img { position: absolute; display: block; user-select: none; -webkit-user-drag: none; }
   .ov svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .ov .casing { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; }
   .ov .line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -110,18 +151,27 @@
   .maptip { display: none; position: absolute; z-index: 3; pointer-events: none; transform: translate(-50%, calc(-100% - 14px)); white-space: nowrap;
     background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
   .maptip b { font-weight: 700; } .maptip .st { margin-left: 8px; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 99px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; color: var(--ink); }
+  .maptools a { white-space: nowrap; }
   .legend i { display: inline-block; width: 22px; height: 0; border-top: 4px solid; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
   .legend i.dash { border-top-style: dashed; opacity: .6; }
-  .maphint { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); }
+  .mapfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  .mapfoot .maptools { margin-left: auto; font-size: 13px; }
+  .mapfoot:has(#mapmsg:empty) #mapmsg { display: none; }
 
   .cams { margin-bottom: 16px; }
+  .acc { margin: 0; }
+  .acc button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 16px; border: 0; border-radius: var(--radius); background: none; font-size: 17px; font-weight: 700; text-align: left; }
+  .acc button:hover { background: var(--accent-soft); }
+  .acc small { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .acc .ic { margin-left: auto; color: var(--muted); transition: transform .16s ease-out; } .acc [aria-expanded="true"] .ic { transform: rotate(180deg); }
+  .acc + .card-body { border-top: 1px solid var(--line); }
   .camgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
   .cam { display: block; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; text-decoration: none; color: var(--ink); background: var(--card); }
   .cam:hover { border-color: var(--accent); }
   .cam img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--mapbg); }
   .cam span { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; font-size: 13px; font-weight: 600; }
-  .cam span::after { content: '↗'; color: var(--muted); }
+  .cam span .ic { flex: none; margin-top: .2em; color: var(--muted); }
   .side { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
   @media (max-width: 980px) { .side { grid-template-columns: 1fr; } }
 
@@ -129,44 +179,66 @@
   .lifts li { break-inside: avoid; display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
   .lifts .ico { flex: none; width: 22px; height: 22px; color: var(--muted); }
   .lifts .open .ico { color: var(--ink); }
-  .lifts .ico svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .lifts .ico svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .lifts .ico svg.ph { fill: currentColor; stroke: none; }
   .lifts .num { flex: none; min-width: 34px; padding: 2px 6px; border-radius: 7px; text-align: center; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; background: var(--unknown-soft); color: var(--unknown); }
   .lifts .num.blue { background: #1f6fe0; color: #fff; } .lifts .num.red { background: #dc2f2f; color: #fff; }
   .lifts .num.black { background: #15191d; color: #fff; box-shadow: 0 0 0 1px var(--line); } .lifts .num.yellow { background: #f2c200; color: #1b1b1b; }
-  .lifts li:not(.open) .num { opacity: .55; }
-  .seg.big button { font-size: 15px; font-weight: 700; padding: 5px 14px; color: var(--ink); }
+  .lifts li:not(.open) .num { filter: saturate(.55); }
+
   .lifts li[data-key] { cursor: pointer; }
+  .lifts li[data-key]:focus-visible { outline-offset: -2px; border-radius: 4px; }
   .lifts li.hl, .lifts li.sel { background: var(--accent-soft); box-shadow: -8px 0 0 var(--accent-soft), 8px 0 0 var(--accent-soft); border-radius: 4px; }
   .lifts li.sel { outline: 2px solid var(--accent); outline-offset: 0; }
   .lifts .n { font-weight: 600; }
   .lifts .closed .n, .lifts .unknown .n { font-weight: 500; color: var(--muted); }
-  .lifts .t { color: var(--muted); font-size: 12.5px; }
+  .lifts .t { color: var(--muted); font-size: 13px; }
   .lifts .st { margin-left: auto; flex: none; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
-  .open .st { color: var(--open); background: var(--open-soft); } .soon .st { color: var(--soon); background: var(--soon-soft); }
-  .closed .st { color: var(--closed); background: var(--closed-soft); } .unknown .st { color: var(--unknown); background: var(--unknown-soft); }
+  .open .st, .st.open { color: var(--open); background: var(--open-soft); } .soon .st, .st.soon { color: var(--soon); background: var(--soon-soft); }
+  .closed .st, .st.closed { color: var(--closed); background: var(--closed-soft); } .unknown .st, .st.unknown { color: var(--unknown); background: var(--unknown-soft); }
 
-  .days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .day { text-align: center; border: 1px solid var(--line); border-radius: 12px; padding: 10px 6px; }
-  .day .d { font-weight: 700; font-size: 13px; }
-  .day .i { font-size: 30px; line-height: 1.3; }
-  .day .w { font-size: 12px; color: var(--muted); min-height: 2.9em; }
-  .day .tt { font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; }
-  .day .row { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .day .snowfall { margin-top: 6px; font-size: 12.5px; font-weight: 700; color: var(--accent); }
+  .days { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 20px; }
+  .day { padding: 2px 16px; border-left: 1px solid var(--line); }   /* dividers, not cards inside a card */
+  .day:first-child { padding-left: 0; border-left: 0; } .day:last-child { padding-right: 0; }
+  .day .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .day .d { font-weight: 700; }
+  .day .w { font-size: 13px; color: var(--muted); }
+  .day svg.big { flex: none; width: 34px; height: 34px; fill: currentColor; }
+  .day .tt { margin: 8px 0 6px; font-weight: 800; font-size: 20px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .day .tt small { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+  .day dl { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; margin: 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13px; }
+  .day dt { color: var(--muted); } .day dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  @media (max-width: 700px) { .days { grid-template-columns: repeat(2, 1fr); } .day:nth-child(odd) { padding-left: 0; border-left: 0; } .day:nth-child(even) { padding-right: 0; } }
   .kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; }
   .kv dt { color: var(--muted); } .kv dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
   .fine { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
-  .notes { margin: 0 0 16px; padding: 10px 16px 10px 32px; background: var(--soon-soft); border-radius: var(--radius); font-size: 13.5px; }
+  .notes { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 12px; padding: 5px 8px 5px 14px; background: var(--info-soft); border-radius: var(--radius); font-size: 13px; }
+  .notes ul { flex: 1; min-width: 0; margin: 0; padding: 4px 0 4px 16px; }
+  .notes:not(.open) ul { list-style: none; padding-left: 0; }
+  .notes:not(.open) li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .notes:not(.open) li + li { display: none; }
+  .notes button { flex: none; display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; border-radius: 8px; padding: 4px 8px; font-size: 13px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .notes button:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+  .notes.open button .ic { transform: rotate(180deg); }
   .error { padding: 16px; background: var(--closed-soft); color: var(--closed); border-radius: var(--radius); font-weight: 600; margin-bottom: 16px; }
   .empty { color: var(--muted); padding: 8px 0; margin: 0; }
   .loading { color: var(--muted); padding: 60px 0; text-align: center; }
+  /* Placeholders while a resort's data is on its way */
+  .sk { display: inline-block; border-radius: 6px; background: var(--unknown-soft); color: transparent; user-select: none; animation: sk 1s ease-in-out infinite alternate; }
+  @keyframes sk { to { opacity: .45; } }
+  .sklist { list-style: none; margin: 0; padding: 0; } .sklist li { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
 </style>
 </head>
 <body>
-<div class="top">
-  <div class="tabs" id="tabs" role="tablist"></div>
-  <button class="theme" id="theme" title="Switch between light and dark"></button>
-</div>
+<header class="top">
+  <div class="bar">
+    <h1><button class="switch" id="switch" aria-expanded="false" aria-controls="resorts" title="Choose another resort"><img id="rlogo" alt="" hidden><span id="rname">Alpspass</span><span id="rchev"></span></button></h1>
+    <span class="src" id="rsrc"></span>
+    <span class="updated" id="upd"></span>
+    <button class="refresh" id="refresh" title="Fetch the data again from the resort" aria-label="Refresh"></button>
+    <button class="theme" id="theme" title="Switch between light and dark"></button>
+  </div>
+  <div class="resorts" id="resorts" hidden></div>
+</header>
 <main>
   <div id="head"><p class="loading">Loading resorts…</p></div>
   <div class="stage"><div id="listbox"></div><div id="mapbox"></div></div>
@@ -180,23 +252,50 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const safeUrl = u => /^https:\/\//.test(u || '') ? u : '#';
 const STATUS = { open: 'Open', soon: 'Soon', closed: 'Closed', unknown: 'No info' };
 const ORDER = { open: 0, soon: 1, closed: 2, unknown: 3 };
+/* Icons: Phosphor (phosphoricons.com, MIT licence), regular weight, drawn inline on its 256 grid.
+   Gondola, chairlift, drag lift and magic carpet are drawn here in the same weight: Phosphor has none. */
+const WXI = {
+  sun: '<path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/>',
+  partly: '<path d="M164,72a76.2,76.2,0,0,0-20.26,2.73,55.63,55.63,0,0,0-9.41-11.54l9.51-13.57a8,8,0,1,0-13.11-9.18L121.22,54A55.9,55.9,0,0,0,96,48c-.58,0-1.16,0-1.74,0L91.37,31.71a8,8,0,1,0-15.75,2.77L78.5,50.82A56.1,56.1,0,0,0,55.23,65.67L41.61,56.14a8,8,0,1,0-9.17,13.11L46,78.77A55.55,55.55,0,0,0,40,104c0,.57,0,1.15,0,1.72L23.71,108.6a8,8,0,0,0,1.38,15.88,8.24,8.24,0,0,0,1.39-.12l16.32-2.88a55.74,55.74,0,0,0,5.86,12.42A52,52,0,0,0,84,224h80a76,76,0,0,0,0-152ZM56,104a40,40,0,0,1,72.54-23.24,76.26,76.26,0,0,0-35.62,40,52.14,52.14,0,0,0-31,4.17A40,40,0,0,1,56,104ZM164,208H84a36,36,0,1,1,4.78-71.69c-.37,2.37-.63,4.79-.77,7.23a8,8,0,0,0,16,.92,58.91,58.91,0,0,1,1.88-11.81c0-.16.09-.32.12-.48A60.06,60.06,0,1,1,164,208Z"/>',
+  cloud: '<path d="M160,40A88.09,88.09,0,0,0,81.29,88.67,64,64,0,1,0,72,216h88a88,88,0,0,0,0-176Zm0,160H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.29.11A88,88,0,0,0,72,128a8,8,0,0,0,16,0,72,72,0,1,1,72,72Z"/>',
+  fog: '<path d="M120,208H72a8,8,0,0,1,0-16h48a8,8,0,0,1,0,16Zm64-16H160a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Zm-24,32H104a8,8,0,0,0,0,16h56a8,8,0,0,0,0-16Zm72-124a76.08,76.08,0,0,1-76,76H76A52,52,0,0,1,76,72a53.26,53.26,0,0,1,8.92.76A76.08,76.08,0,0,1,232,100Zm-16,0A60.06,60.06,0,0,0,96,96.46a8,8,0,0,1-16-.92q.21-3.66.77-7.23A38.11,38.11,0,0,0,76,88a36,36,0,0,0,0,72h80A60.07,60.07,0,0,0,216,100Z"/>',
+  drizzle: '<path d="M158.66,196.44l-32,48a8,8,0,1,1-13.32-8.88l32-48a8,8,0,0,1,13.32,8.88ZM232,92a76.08,76.08,0,0,1-76,76H132.28l-29.62,44.44a8,8,0,1,1-13.32-8.88L113.05,168H76A52,52,0,0,1,76,64a53.26,53.26,0,0,1,8.92.76A76.08,76.08,0,0,1,232,92Zm-16,0A60.06,60.06,0,0,0,96,88.46a8,8,0,0,1-16-.92q.21-3.66.77-7.23A38.11,38.11,0,0,0,76,80a36,36,0,0,0,0,72h80A60.07,60.07,0,0,0,216,92Z"/>',
+  rain: '<path d="M158.66,196.44l-32,48a8,8,0,1,1-13.32-8.88l32-48a8,8,0,0,1,13.32,8.88ZM232,92a76.08,76.08,0,0,1-76,76H132.28l-29.62,44.44a8,8,0,1,1-13.32-8.88L113.05,168H76A52,52,0,0,1,76,64a53.26,53.26,0,0,1,8.92.76A76.08,76.08,0,0,1,232,92Zm-16,0A60.06,60.06,0,0,0,96,88.46a8,8,0,0,1-16-.92q.21-3.66.77-7.23A38.11,38.11,0,0,0,76,80a36,36,0,0,0,0,72h80A60.07,60.07,0,0,0,216,92Z"/>',
+  snow: '<path d="M88,196a12,12,0,1,1-12-12A12,12,0,0,1,88,196Zm28,4a12,12,0,1,0,12,12A12,12,0,0,0,116,200Zm48-16a12,12,0,1,0,12,12A12,12,0,0,0,164,184ZM68,224a12,12,0,1,0,12,12A12,12,0,0,0,68,224Zm88,0a12,12,0,1,0,12,12A12,12,0,0,0,156,224ZM232,92a76.08,76.08,0,0,1-76,76H76A52,52,0,0,1,76,64a53.26,53.26,0,0,1,8.92.76A76.08,76.08,0,0,1,232,92Zm-16,0A60.06,60.06,0,0,0,96,88.46a8,8,0,0,1-16-.92q.21-3.66.77-7.23A38.11,38.11,0,0,0,76,80a36,36,0,0,0,0,72h80A60.07,60.07,0,0,0,216,92Z"/>',
+  storm: '<path d="M156,16A76.2,76.2,0,0,0,84.92,64.76,53.26,53.26,0,0,0,76,64a52,52,0,0,0,0,104h37.87L97.14,195.88A8,8,0,0,0,104,208h25.87l-16.73,27.88a8,8,0,0,0,13.72,8.24l24-40A8,8,0,0,0,144,192H118.13l14.4-24H156a76,76,0,0,0,0-152Zm0,136H76a36,36,0,0,1,0-72,38.11,38.11,0,0,1,4.78.31q-.56,3.57-.77,7.23a8,8,0,0,0,16,.92A60.06,60.06,0,1,1,156,152Z"/>',
+};
 const WX = [
-  [[0], '☀️', 'Sunny'], [[1], '🌤️', 'Mostly sunny'], [[2], '⛅', 'Partly cloudy'], [[3], '☁️', 'Overcast'],
-  [[45, 48], '🌫️', 'Fog'], [[51, 53, 55, 56, 57], '🌦️', 'Drizzle'], [[61, 63, 65, 66, 67], '🌧️', 'Rain'],
-  [[71, 73, 75, 77], '🌨️', 'Snow'], [[80, 81, 82], '🌧️', 'Rain showers'], [[85, 86], '🌨️', 'Snow showers'], [[95, 96, 99], '⛈️', 'Thunderstorm'],
+  [[0], 'sun', 'Sunny'], [[1], 'partly', 'Mostly sunny'], [[2], 'partly', 'Partly cloudy'], [[3], 'cloud', 'Overcast'],
+  [[45, 48], 'fog', 'Fog'], [[51, 53, 55, 56, 57], 'drizzle', 'Drizzle'], [[61, 63, 65, 66, 67], 'rain', 'Rain'],
+  [[71, 73, 75, 77], 'snow', 'Snow'], [[80, 81, 82], 'rain', 'Rain showers'], [[85, 86], 'snow', 'Snow showers'], [[95, 96, 99], 'storm', 'Thunderstorm'],
 ];
-const wx = code => WX.find(w => w[0].includes(code)) || [[], '·', ''];
+const wx = code => WX.find(w => w[0].includes(code)) || [[], '', ''];
+const ic = d => `<svg class="ic" viewBox="0 0 256 256" aria-hidden="true">${d}</svg>`;
+const I = {
+  ext: ic('<path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"/>'),
+  refresh: ic('<path d="M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z"/>'),
+  edit: ic('<path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/>'),
+  fit: ic('<path d="M216,48V88a8,8,0,0,1-16,0V56H168a8,8,0,0,1,0-16h40A8,8,0,0,1,216,48ZM88,200H56V168a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H88a8,8,0,0,0,0-16Zm120-40a8,8,0,0,0-8,8v32H168a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V168A8,8,0,0,0,208,160ZM88,40H48a8,8,0,0,0-8,8V88a8,8,0,0,0,16,0V56H88a8,8,0,0,0,0-16Z"/>'),
+  sun: ic('<path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/>'),
+  moon: ic('<path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"/>'),
+  down: ic('<path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/>'),
+  left: ic('<path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/>'),
+  right: ic('<path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/>'),
+  plus: ic('<path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/>'),
+  minus: ic('<path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z"/>'),
+};
+const SNOWFLAKE = '<path d="M223.77,150.09a8,8,0,0,1-5.86,9.68l-24.64,6,6.46,24.11a8,8,0,0,1-5.66,9.8A8.25,8.25,0,0,1,192,200a8,8,0,0,1-7.72-5.93l-7.72-28.8L136,141.86v46.83l21.66,21.65a8,8,0,0,1-11.32,11.32L128,203.31l-18.34,18.35a8,8,0,0,1-11.32-11.32L120,188.69V141.86L79.45,165.27l-7.72,28.8A8,8,0,0,1,64,200a8.25,8.25,0,0,1-2.08-.27,8,8,0,0,1-5.66-9.8l6.46-24.11-24.64-6a8,8,0,0,1,3.82-15.54l29.45,7.23L112,128,71.36,104.54l-29.45,7.23A7.85,7.85,0,0,1,40,112a8,8,0,0,1-1.91-15.77l24.64-6L56.27,66.07a8,8,0,0,1,15.46-4.14l7.72,28.8L120,114.14V67.31L98.34,45.66a8,8,0,0,1,11.32-11.32L128,52.69l18.34-18.35a8,8,0,0,1,11.32,11.32L136,67.31v46.83l40.55-23.41,7.72-28.8a8,8,0,0,1,15.46,4.14l-6.46,24.11,24.64,6A8,8,0,0,1,216,112a7.85,7.85,0,0,1-1.91-.23l-29.45-7.23L144,128l40.64,23.46,29.45-7.23A8,8,0,0,1,223.77,150.09Z"/>', SKIER = '<path d="M172,88a28,28,0,1,0-28-28A28,28,0,0,0,172,88Zm0-40a12,12,0,1,1-12,12A12,12,0,0,1,172,48ZM32.32,77.76a8,8,0,0,1,9.92-5.44L112,92.67l10.32-10.33a8,8,0,0,1,11.32,0L163.31,112H200a8,8,0,0,1,0,16H160a8,8,0,0,1-5.66-2.34L148.73,120l-111-32.36A8,8,0,0,1,32.32,77.76ZM236.44,204.24a69.78,69.78,0,0,1-58.37,8.95L21.77,167.67a8,8,0,1,1,4.47-15.36l76,22.13L128.73,148,85.8,135.69a8,8,0,0,1,4.4-15.39l56,16a8,8,0,0,1,3.46,13.35l-29.9,29.9,62.79,18.28a53.78,53.78,0,0,0,45-6.9,8,8,0,1,1,8.88,13.31Z"/>';
 
 /* Lift type icons (24x24, drawn with strokes). */
 const CABLE = '<path d="M2 5.5 22 3"/>';
 const ICONS = {
   gondola:   CABLE + '<path d="M12 4.3V8"/><rect x="6.5" y="8" width="11" height="11" rx="3"/><path d="M6.5 13h11"/>',
-  cablecar:  CABLE + '<path d="M9 4.6 10.5 9M15 4 13.5 9"/><rect x="3.5" y="9" width="17" height="10" rx="2.5"/><path d="M9 9v5M15 9v5M3.5 14h17"/>',
+  cablecar:  '<path d="M247.87,30.59a8,8,0,0,0-9.28-6.46l-224,40A8,8,0,0,0,16,80a8.6,8.6,0,0,0,1.42-.12L120,61.55V96H64a32,32,0,0,0-32,32v64a32,32,0,0,0,32,32H192a32,32,0,0,0,32-32V128a32,32,0,0,0-32-32H136V58.7L241.4,39.88A8,8,0,0,0,247.87,30.59ZM104,160V112h48v48ZM64,112H88v48H48V128A16,16,0,0,1,64,112Zm128,96H64a16,16,0,0,1-16-16V176H208v16A16,16,0,0,1,192,208Zm16-80v32H168V112h24A16,16,0,0,1,208,128Z"/>',
   chair:     CABLE + '<path d="M12 4.3V11"/><path d="M7 10v7h10v-7"/><path d="M7 14h10M9 17v3M15 17v3"/>',
   drag:      CABLE + '<path d="M12 4.3V15"/><path d="M7 15h10"/>',
   carpet:    '<path d="M3 18.5 21 13"/><path d="M3 21.5 21 16"/><circle cx="12" cy="7" r="2"/><path d="M12 9v5"/>',
-  train:     '<rect x="5" y="3.5" width="14" height="13" rx="3"/><path d="M5 10h14M9 20l-2 1.5M15 20l2 1.5M8.5 13.5h.01M15.5 13.5h.01M8 16.5l-1.5 3.5M16 16.5l1.5 3.5"/>',
-  funicular: '<path d="M2 21 22 11"/><path d="M6 16.5 16 11.5v-5L6 11.5z"/><path d="M11 9v5"/>',
+  train:     '<path d="M184,24H72A32,32,0,0,0,40,56V184a32,32,0,0,0,32,32h8L65.6,235.2a8,8,0,1,0,12.8,9.6L100,216h56l21.6,28.8a8,8,0,1,0,12.8-9.6L176,216h8a32,32,0,0,0,32-32V56A32,32,0,0,0,184,24ZM56,120V80h64v40Zm80-40h64v40H136ZM72,40H184a16,16,0,0,1,16,16v8H56V56A16,16,0,0,1,72,40ZM184,200H72a16,16,0,0,1-16-16V136H200v48A16,16,0,0,1,184,200ZM96,172a12,12,0,1,1-12-12A12,12,0,0,1,96,172Zm88,0a12,12,0,1,1-12-12A12,12,0,0,1,184,172Z"/>',
+  funicular: '<path d="M184,48H136V24h32a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h32V48H72A32,32,0,0,0,40,80V184a32,32,0,0,0,32,32h8L65.6,235.2a8,8,0,1,0,12.8,9.6L100,216h56l21.6,28.8a8,8,0,1,0,12.8-9.6L176,216h8a32,32,0,0,0,32-32V80A32,32,0,0,0,184,48ZM72,64H184a16,16,0,0,1,16,16v40H56V80A16,16,0,0,1,72,64ZM184,200H72a16,16,0,0,1-16-16V136H200v48A16,16,0,0,1,184,200ZM96,172a12,12,0,1,1-12-12A12,12,0,0,1,96,172Zm88,0a12,12,0,1,1-12-12A12,12,0,0,1,184,172Z"/>',
   other:     '<circle cx="12" cy="12" r="3"/>',
 };
 const DIFF_LABEL = { blue: 'Blue — easy', red: 'Red — intermediate', black: 'Black — difficult', yellow: 'Yellow — ski route / freeride' };
@@ -212,12 +311,22 @@ function liftKind(type) {
   if (/lift|t-bar|tow|drag/.test(t)) return 'drag';
   return 'other';
 }
-const liftIcon = type => { const k = liftKind(type); return `<span class="ico" title="${esc(type || KIND_LABEL[k])}"><svg viewBox="0 0 24 24" aria-label="${esc(type || KIND_LABEL[k])}">${ICONS[k]}</svg></span>`; };
+const PH = { cablecar: 1, train: 1, funicular: 1 };     // these three come from Phosphor (filled, 256 grid)
+const liftIcon = type => { const k = liftKind(type); return `<span class="ico" title="${esc(type || KIND_LABEL[k])}"><svg ${PH[k] ? 'class="ph" viewBox="0 0 256 256"' : 'viewBox="0 0 24 24"'} aria-label="${esc(type || KIND_LABEL[k])}">${ICONS[k]}</svg></span>`; };
 
-const state = { resorts: [], data: {}, active: null, filter: 'all', list: 'lifts', map: 0, smooth: localStorage.getItem('smoothZoom') !== '0' };
+const state = { resorts: [], data: {}, active: null, map: 0, picker: false, side: localStorage.getItem('listOpen') !== '0', notes: localStorage.getItem('notesOpen') === '1',
+  list: 'lift',                                                         // which tab of the list is open
+  st: { lift: { open: true, soon: true, closed: true, unknown: true },   // status filters, kept apart for lifts and slopes;
+        slope: { open: true, soon: true, closed: true, unknown: true } }, // they rule the list and the map together
+  bg: {} };
+const vis = f => !!(state.st[f.t] && state.st[f.t][f.status]);
+// The dashboard shows only the maps this page draws itself; a resort's own map is linked under it (and sits in the editor).
+const mapsOf = r => ((r && r.maps) || []).filter(m => m.kind === 'overlay');
+$('#rchev').innerHTML = I.down; $('#refresh').innerHTML = I.refresh + '<span>Refresh</span>';
+$('#refresh').onclick = () => { if (state.active) load(state.active, true); };
 
 /* Theme */
-function paintTheme() { $('#theme').textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'; }
+function paintTheme() { const dark = document.documentElement.dataset.theme === 'dark'; const b = $('#theme'); b.innerHTML = dark ? I.sun : I.moon; b.setAttribute('aria-label', dark ? 'Switch to the light theme' : 'Switch to the dark theme'); }
 $('#theme').onclick = () => {
   const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   document.documentElement.dataset.theme = t; localStorage.setItem('theme', t); paintTheme();
@@ -234,7 +343,8 @@ async function init() {
   const fromHash = location.hash.slice(1);
   state.active = state.resorts.some(r => r.id === fromHash) ? fromHash : state.resorts[0].id;
   renderTabs(); render(); renderMap();
-  state.resorts.forEach(r => load(r.id));
+  load(state.active);                                  // other resorts are fetched when they are opened
+  fetch('/mapbg.json').then(r => r.json()).then(j => { state.bg = j; paintSky(); }).catch(() => {});   // sky colours; fine without
 }
 
 async function load(id, refresh) {
@@ -255,27 +365,33 @@ function counts(lifts) {
 }
 
 function renderTabs() {
-  $('#tabs').innerHTML = state.resorts.map(r => {
-    const p = state.data[r.id];
-    let pill = '<span class="pill">…</span>';
-    if (p) {
-      if (p.error) pill = '<span class="pill err">error</span>';
-      else if (!p.data.lifts.length) pill = '<span class="pill">map</span>';
-      else { const c = counts(p.data.lifts); pill = `<span class="pill ${c.open ? 'has-open' : ''}" title="open lifts / all lifts">${c.open}/${p.data.lifts.length}</span>`; }
-    }
-    return `<button class="tab" role="tab" aria-selected="${r.id === state.active}" data-id="${esc(r.id)}">${esc(r.name)}${pill}</button>`;
+  const cur = state.resorts.find(r => r.id === state.active);
+  $('#rname').textContent = cur ? cur.name : '';
+  const lg = $('#rlogo'); if (cur && lg.dataset.id !== cur.id) { lg.dataset.id = cur.id; lg.hidden = false; lg.onerror = () => { lg.hidden = true; }; lg.src = '/logos/' + encodeURIComponent(cur.id) + '.png'; }
+  const had = document.activeElement && document.activeElement.closest('#resorts') ? document.activeElement.dataset.id : null;
+  $('#resorts').innerHTML = state.resorts.map(r => {
+    return `<button class="tile" aria-current="${r.id === state.active}" data-id="${esc(r.id)}"><img src="/logos/${esc(encodeURIComponent(r.id))}.png" alt="" width="36" height="36" loading="lazy" decoding="async" onerror="this.remove()"><span class="n">${esc(r.name)}</span></button>`;
   }).join('');
+  if (had) { const b = [...document.querySelectorAll('#resorts .tile')].find(x => x.dataset.id === had); if (b) b.focus({ preventScroll: true }); }
 }
+function picker(open) {
+  state.picker = open;
+  $('#resorts').hidden = !open; $('#switch').setAttribute('aria-expanded', String(open));
+}
+$('#switch').onclick = () => picker(!state.picker);
+$('#resorts').addEventListener('click', e => {
+  const b = e.target.closest('.tile'); if (!b) return;
+  picker(false); history.replaceState(null, '', '#' + b.dataset.id); show(b.dataset.id); $('#switch').focus({ preventScroll: true });
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.picker) { picker(false); $('#switch').focus(); } });
+document.addEventListener('pointerdown', e => { if (state.picker && !e.target.closest('.top')) picker(false); });
 
 function show(id) {
   ovSel = null; ovData = null;
-  state.active = id; state.filter = state.list === 'slopes' ? 'open' : 'all'; state.map = 0;
+  state.active = id; state.map = 0;
   renderTabs(); render(); renderMap(); window.scrollTo(0, 0);
+  if (!state.data[id]) load(id);
 }
-$('#tabs').addEventListener('click', e => {
-  const b = e.target.closest('.tab'); if (!b) return;
-  history.replaceState(null, '', '#' + b.dataset.id); show(b.dataset.id);
-});
 window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id !== state.active && state.resorts.some(r => r.id === id)) show(id); });
 
 function fmtUpdated(iso) {
@@ -295,41 +411,46 @@ function fmtAge(min) {
   if (min < 48 * 60) return `${Math.round(min / 60)} h ago`;
   return `${Math.round(min / 1440)} days ago`;
 }
-const cm = v => v == null ? '—' : `${v}<small> cm</small>`;
 const deg = v => v == null ? '—' : `${Math.round(v)}°`;
 
 /* ---------- Map (rendered separately so it never reloads when data refreshes) ---------- */
-const MIN = 0.5, MAX = 2.5;            // 0.5 = whole map fits; our zoom range is 1x–5x
+const MIN = 0.5, MAX = 2.5;            // 0.5 = whole map fits; our zoom range is at least 1x–5x
+let mapW = 0;                          // width of the map picture in its own pixels
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+// On a small screen 5x is not enough to read a wide panorama: allow zooming up to 1.5x the picture's own pixels.
+const maxZoom = () => { const box = $('#mapview'); return Math.max(MAX, mapW && box ? 0.75 * mapW / (box.clientWidth || 1) : 0); };
 const view = { s: MIN, x: 0, y: 0 };
 
+let legOpen = false;
+function paintSky() {                                  // empty space takes the picture's own sky (top) and bottom edge colours
+  const box = $('#mapview'), m = activeMap(); if (!box || !m) return;
+  const sky = (state.bg[state.active] || {})[m.id || ''];
+  if (sky && sky[0]) box.style.background = `linear-gradient(${sky[0]} 50%, ${sky[1] || sky[0]} 50%)`;
+}
 function renderMap() {
   const r = state.resorts.find(x => x.id === state.active);
-  const maps = r.maps || [];
+  const maps = mapsOf(r);
   const m = maps[Math.min(state.map, maps.length - 1)];
   if (!m) { $('#mapbox').innerHTML = ''; return; }
-  const isOv = m.kind === 'overlay';
-  const isImg = m.kind === 'image' || isOv;      // both are drawn by this page, so always use our own zoom
-  const smooth = isImg || state.smooth;
-  $('#mapbox').innerHTML = `<section class="card map"><div class="card-head"><h2>Map</h2>
-    <div class="seg" id="mapseg">${maps.length > 1 ? maps.map((x, i) => `<button aria-pressed="${i === state.map}" data-i="${i}">${esc(x.label)}</button>`).join('') : ''}</div>
-    <div class="maptools">
-      ${isImg ? '' : `<div class="seg" id="zoommode">
-        <button aria-pressed="${state.smooth}" data-m="1" title="Gentle zoom handled by this page">Smooth zoom</button>
-        <button aria-pressed="${!state.smooth}" data-m="0" title="The resort map's own zoom and clickable items">Map's own controls</button></div>`}
-      <a href="${esc(safeUrl(isOv ? r.source_url : m.url))}" target="_blank" rel="noopener">${isOv ? 'Open the resort\'s own map ↗' : 'Open in a new tab ↗'}</a>
-    </div></div>
-    <div class="mapview ${smooth ? 'smooth' : ''}" id="mapview">
-      ${isOv ? '<div class="mapel ov" id="ov"></div>' : isImg
-        ? `<img class="mapel" src="${esc(safeUrl(m.url))}" alt="Map: ${esc(m.label)}" draggable="false">`
-        : `<iframe class="mapel" src="${esc(safeUrl(m.url))}" title="Map: ${esc(m.label)}" allow="fullscreen; geolocation"></iframe>`}
+  const own = (r.maps || []).find(x => x.kind !== 'overlay' && x.url);            // the resort's own map, opened in a new tab
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  $('#mapbox').innerHTML = `<section class="card map">
+    ${maps.length > 1 ? `<div class="card-head"><div class="seg" id="mapseg">${maps.map((x, i) => `<button aria-pressed="${i === state.map}" data-i="${i}">${esc(x.label.replace(/^Live map\s*[—–-]\s*/, ''))}</button>`).join('')}</div></div>` : ''}
+    <div class="mapview" id="mapview">
+      <div class="mapel ov" id="ov"></div>
       <div class="mapcover" id="mapcover"></div><div class="maptip" id="maptip"></div>
-      <div class="zoombtns"><button data-z="in" title="Zoom in">+</button><button data-z="out" title="Zoom out">−</button><button data-z="reset" title="Show the whole map">⤢</button></div>
+      <div class="legendbox"><button id="legbtn" aria-expanded="${legOpen}" aria-controls="maphint">Legend ${I.down}</button><div id="maphint" ${legOpen ? '' : 'hidden'}></div></div>
+      <div class="zoombtns"><button data-z="in" title="Zoom in" aria-label="Zoom in">${I.plus}</button><button data-z="out" title="Zoom out" aria-label="Zoom out">${I.minus}</button><button data-z="reset" title="Show the whole map" aria-label="Show the whole map">${I.fit}</button></div>
     </div>
-    <p class="fine maphint" id="maphint"></p></section>`;
-  view.s = MIN; view.x = 0; view.y = 0;
-  wireMap(isImg);
-  paintMapMode(isImg);
-  if (isOv) drawOverlay();
+    <div class="mapfoot"><span id="mapmsg"></span>
+      <div class="maptools"><span id="mapcredit"></span>
+        ${local ? `<a href="/editor.html#${esc(encodeURIComponent(r.id))}${m.id ? '/' + esc(encodeURIComponent(m.id)) : ''}" title="Fix or draw lifts and slopes on this map">Edit map ${I.edit}</a>` : ''}
+        <a href="${esc(safeUrl(own ? own.url : r.source_url))}" target="_blank" rel="noopener" title="Open the resort's own map in a new tab">Resort map ${I.ext}</a></div></div></section>`;
+  paintSky();
+  const lb = $('#legbtn'); if (lb) lb.onclick = () => { legOpen = !legOpen; lb.setAttribute('aria-expanded', String(legOpen)); $('#maphint').hidden = !legOpen; };
+  view.s = MIN; view.x = 0; view.y = 0; mapW = 0;
+  wireMap();
+  drawOverlay();
 }
 
 /* ---------- Own live map ---------- */
@@ -339,7 +460,7 @@ let ovData = null;
 
 function activeMap() {
   const r = state.resorts.find(x => x.id === state.active);
-  return r && (r.maps || [])[Math.min(state.map, (r.maps || []).length - 1)];
+  const a = mapsOf(r); return a[Math.min(state.map, a.length - 1)];
 }
 function activeIsOverlay() { const m = activeMap(); return !!m && m.kind === 'overlay'; }
 // A resort gives one live map as data.overlay, or several as data.overlays[<map id>].
@@ -358,21 +479,27 @@ function drawOverlay() {
   const p = state.data[state.active], o = overlayFor(activeMap());
   ovData = o || null;
   if (!o) {
-    $('#maphint').textContent = !p ? 'Loading the live map…' : 'The live map could not be built from the resort\'s data right now — use the official piste map tabs above.';
+    $('#mapmsg').textContent = !p ? 'Loading the map…' : 'The map could not be built from the resort\'s data right now — try Refresh, or open the resort map.';
     return;
   }
   const t = o.tiles, W = ovBase(o).width, H = ovBase(o).height;
-  el.style.aspectRatio = W + ' / ' + H;
+  el.style.aspectRatio = W + ' / ' + H; mapW = W;
   if (!el.dataset.tiles) {                         // tiles are added once; a refresh only redraws the lines
     let imgs = '';
     if (t) for (let y = 0; y < t.rows; y++) for (let x = 0; x < t.cols; x++)
-      imgs += `<img alt="" draggable="false" src="${esc(safeUrl(tileUrl(t, x, y)))}" style="left:${x * t.size / W * 100}%;top:${y * t.size / H * 100}%;width:calc(${t.size / W * 100}% + 1px)">`;
+      imgs += `<img alt="" draggable="false" decoding="async" src="${esc(safeUrl(tileUrl(t, x, y)))}" style="left:${x * t.size / W * 100}%;top:${y * t.size / H * 100}%;width:calc(${t.size / W * 100}% + 1px)">`;
     else imgs = `<img alt="" draggable="false" src="${esc(safeUrl(o.image.url))}" style="left:0;top:0;width:100%;height:100%">`;
     el.innerHTML = imgs + `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"></svg>`;
     el.dataset.tiles = '1';
+    if (TOUCH && innerWidth < 700) {                   // phone: start with the picture filling the box height; the corner button shows it whole
+      const box = $('#mapview');
+      view.s = Math.min(maxZoom(), Math.max(MIN, box.clientHeight / (el.offsetHeight || 1)));
+      view.x = (box.clientWidth - el.offsetWidth * view.s) / 2; view.y = 0;
+    }
   }
   const d = f => f.lines.map(l => 'M' + l.map(q => (q[0] * W).toFixed(1) + ' ' + (q[1] * H).toFixed(1)).join('L')).join('');
-  const slopes = o.features.filter(f => f.t === 'slope'), lifts = o.features.filter(f => f.t === 'lift');
+  const shown = o.features.filter(vis);                // the filters above the list rule the map too
+  const slopes = shown.filter(f => f.t === 'slope'), lifts = shown.filter(f => f.t === 'lift');
   const off = slopes.filter(f => f.status !== 'open'), on = slopes.filter(f => f.status === 'open');
   // Widths and text sizes below are tuned for Arosa's 5632 px panorama; scale them to this picture's width.
   const k = W / 5632 * (o.weight || 1), n = v => +(v * k).toFixed(2);
@@ -393,9 +520,11 @@ function drawOverlay() {
   g += '</g>';
   $('svg', el).innerHTML = g;
   ovMark(null);
+  $('#mapmsg').textContent = '';
   $('#maphint').innerHTML = `<span class="legend"><span><i style="border-color:${LIFT.open}"></i>Lift open</span><span><i style="border-color:${LIFT.soon}"></i>Lift soon</span><span><i style="border-color:${LIFT.closed}"></i>Lift closed</span>
     <span><i style="border-color:${PISTE.blue}"></i><i style="border-color:${PISTE.red}"></i><i style="border-color:${PISTE.black}"></i>Slope open</span><span><i class="dash" style="border-color:${PISTE.blue}"></i>Slope closed (dashed)</span>
-    <span>Drawn by this page from the resort's live data${o.credit ? ' (' + esc(o.credit) + ')' : ''}. Point at a line for its name · pinch or + / − to zoom · drag to move.</span></span>`;
+</span>`;
+  const cr = $('#mapcredit'); if (cr) cr.innerHTML = o.credit ? `<span title="${esc(o.credit)}">© OpenStreetMap</span>` : '';
   applyView();
 }
 
@@ -406,6 +535,7 @@ function ovHit(cx, cy) {
   const px = cx - view.x, py = cy - view.y;
   let best = null, bd = 12 * 12;                      // within 12 screen pixels
   for (const f of ovData.features) {
+    if (!vis(f)) continue;
     const bonus = f.t === 'lift' ? 0.6 : 1;           // lifts win ties over the slopes beneath them
     for (const l of f.lines) for (let i = 1; i < l.length; i++) {
       const ax = l[i - 1][0] * w, ay = l[i - 1][1] * h, bx = l[i][0] * w, by = l[i][1] * h;
@@ -430,17 +560,16 @@ function ovMark(key) {                               // key under the pointer (o
   if (key) document.querySelectorAll('.lifts li[data-key]').forEach(li => { if (li.dataset.key === key) li.classList.add('hl'); });
 }
 function ovSelect(f) {                               // click on the map: show that row in the list
-  ovSel = f.key;
-  state.list = f.t === 'lift' ? 'lifts' : 'slopes';
-  if (state.filter !== 'all' && state.filter !== f.status) state.filter = 'all';
+  ovSel = f.key; state.list = f.t;
   render(); ovMark(null);
   const row = [...document.querySelectorAll('.lifts li[data-key]')].find(li => li.dataset.key === f.key);
-  if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  const body = row && row.closest('.card-body');       // scroll the list itself, never the page (on a phone the list sits below the map)
+  if (body) { const a = row.getBoundingClientRect(), b = body.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom) body.scrollTo({ top: body.scrollTop + a.top - b.top - (b.height - a.height) / 2, behavior: 'smooth' }); }
 }
 function ovFocus(key) {                              // click on a row: centre the map on that line
   let fs = ovData ? ovData.features.filter(f => f.key === key) : [];
   if (!fs.length) {                                  // not on this live map: switch to the live map that has it
-    const maps = (state.resorts.find(x => x.id === state.active) || {}).maps || [];
+    const maps = mapsOf(state.resorts.find(x => x.id === state.active));
     const i = maps.findIndex(m => { const o = overlayFor(m); return o && o.features.some(f => f.key === key); });
     if (i < 0 || i === state.map) return;
     state.map = i; renderMap();
@@ -464,77 +593,89 @@ function ovHover(cx, cy) {
   ovMark(f ? f.key : null);
   if (!f) { tip.style.display = 'none'; return; }
   const kind = f.t === 'lift' ? 'Lift' : (f.cat && PISTE[f.cat] ? f.cat[0].toUpperCase() + f.cat.slice(1) + ' slope' : 'Slope') + (f.number ? ' ' + esc(f.number) : '');
-  tip.innerHTML = `<b>${esc(f.name)}</b> · ${kind}<span class="st" style="color:#fff;background:${LIFT[f.status]}">${STATUS[f.status]}</span>`;
-  tip.style.left = cx + 'px'; tip.style.top = cy + 'px'; tip.style.display = 'block';
-}
-
-function paintMapMode(isImg) {
-  const smooth = isImg || state.smooth;
-  $('#mapview').classList.toggle('smooth', smooth);
-  const el = $('#mapview .mapel');
-  if (!smooth) el.style.transform = ''; else applyView();
-  if (activeIsOverlay()) return;                    // the live map writes its own legend
-  $('#maphint').textContent = isImg
-    ? 'Pinch or use + / − to zoom, drag or two-finger scroll to move. This resort does not allow its interactive map to be shown on other pages, so this is its official map image.'
-    : smooth
-      ? 'Pinch or use + / − to zoom, drag or two-finger scroll to move. To click items on the map, switch to “Map\'s own controls”.'
-      : 'You are using the resort map\'s own zoom and controls.';
-  const zm = $('#zoommode'); if (zm) zm.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.m === '1') === state.smooth)));
+  tip.innerHTML = `<b>${esc(f.name)}</b> · ${kind}<span class="st ${f.status}">${STATUS[f.status]}</span>`;
+  tip.style.display = 'block';
+  const half = tip.offsetWidth / 2 + 6, cw = $('#mapview').clientWidth;      // keep the label inside the map box
+  tip.style.left = Math.min(Math.max(cx, half), Math.max(half, cw - half)) + 'px'; tip.style.top = Math.max(cy, tip.offsetHeight + 20) + 'px';
 }
 
 function applyView() {
   const box = $('#mapview'), el = box && $('.mapel', box);
-  if (!el || !box.classList.contains('smooth')) return;
+  if (!el) return;
   const cw = box.clientWidth, ch = box.clientHeight, ew = el.offsetWidth * view.s, eh = el.offsetHeight * view.s;
   view.x = ew <= cw ? (cw - ew) / 2 : Math.min(0, Math.max(cw - ew, view.x));
   view.y = eh <= ch ? (ch - eh) / 2 : Math.min(0, Math.max(ch - eh, view.y));
   el.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`;
+  box.style.touchAction = view.s > MIN + 0.001 ? 'none' : 'pan-y';   // whole map shown: a finger scrolls the page; zoomed in: it moves the map
 }
 function zoomAt(cx, cy, factor) {
-  const s2 = Math.min(MAX, Math.max(MIN, view.s * factor));
+  const s2 = Math.min(maxZoom(), Math.max(MIN, view.s * factor));
   const k = s2 / view.s;
   view.x = cx - (cx - view.x) * k; view.y = cy - (cy - view.y) * k; view.s = s2;
   applyView();
 }
 
-function wireMap(isImg) {
-  const box = $('#mapview'), cover = $('#mapcover'), el = $('.mapel', box);
-  if (isImg) el.addEventListener('load', applyView);
-  const pos = e => { const b = box.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+function wireMap() {
+  const box = $('#mapview'), cover = $('#mapcover');
+  const at = (x, y) => { const b = box.getBoundingClientRect(); return [x - b.left, y - b.top]; };
+  const live = () => ovData && activeIsOverlay();
 
   cover.addEventListener('wheel', e => {
     if (e.ctrlKey || e.metaKey) {                       // trackpad pinch (or ctrl/cmd + wheel): gentle zoom
       e.preventDefault();
-      const [cx, cy] = pos(e);
-      zoomAt(cx, cy, Math.exp(-Math.max(-40, Math.min(40, e.deltaY)) * 0.01));
+      zoomAt(...at(e.clientX, e.clientY), Math.exp(-Math.max(-40, Math.min(40, e.deltaY)) * 0.01));
     } else if (view.s > MIN + 0.001) {                  // zoomed in: two-finger scroll moves the map
       e.preventDefault();
       view.x -= e.deltaX; view.y -= e.deltaY; applyView();
     }                                                   // not zoomed: let the page scroll normally
   }, { passive: false });
 
-  // Safari reports trackpad pinch as gesture events instead of ctrl+wheel.
+  // Fingers (or the mouse) on the map: one moves it, two pinch-zoom it around the point between them.
+  const pts = new Map();
+  let down = null, moved = false, pinch = null;
+
+  // Safari on a Mac reports a trackpad pinch as gesture events. On iPhone the same events fire for fingers,
+  // which are handled as pointers below, so they are only stopped there (to keep the page from zooming).
   let g0 = 1;
   cover.addEventListener('gesturestart', e => { e.preventDefault(); g0 = view.s; });
-  cover.addEventListener('gesturechange', e => { e.preventDefault(); const [cx, cy] = pos(e); zoomAt(cx, cy, (g0 * e.scale) / view.s); });
+  cover.addEventListener('gesturechange', e => { e.preventDefault(); if (!pts.size) zoomAt(...at(e.clientX, e.clientY), (g0 * e.scale) / view.s); });
   cover.addEventListener('gestureend', e => e.preventDefault());
 
-  let drag = null, down = null;
-  cover.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; down = [e.clientX, e.clientY]; cover.setPointerCapture(e.pointerId); cover.classList.add('drag'); });
+  cover.addEventListener('pointerdown', e => {
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    try { cover.setPointerCapture(e.pointerId); } catch (err) {}
+    if (pts.size === 1) { down = [e.clientX, e.clientY]; moved = false; } else { moved = true; pinch = null; ovHover(null); }
+    cover.classList.add('drag');
+  });
+  let hov = 0;
   cover.addEventListener('pointermove', e => {
-    if (!drag) { if (ovData && activeIsOverlay()) ovHover(...pos(e)); return; }
-    ovHover(null);
-    view.x += e.clientX - drag[0]; view.y += e.clientY - drag[1]; drag = [e.clientX, e.clientY]; applyView();
+    const prev = pts.get(e.pointerId);
+    if (!prev) {                                        // nothing pressed: mouse hover shows the name (once per frame)
+      if (e.pointerType !== 'touch' && live() && !hov) hov = requestAnimationFrame(() => { hov = 0; ovHover(...at(e.clientX, e.clientY)); });
+      return;
+    }
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 1) {
+      if (!moved) { if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) return; moved = true; ovHover(null); }
+      view.x += e.clientX - prev[0]; view.y += e.clientY - prev[1]; applyView();
+    } else if (pts.size === 2) {
+      const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      if (pinch) { view.x += c[0] - pinch.c[0]; view.y += c[1] - pinch.c[1]; zoomAt(...at(c[0], c[1]), d / pinch.d); }
+      pinch = { d, c };
+    }
   });
-  const end = () => { drag = null; cover.classList.remove('drag'); };
+  const lift = e => { pts.delete(e.pointerId); pinch = null; if (!pts.size) cover.classList.remove('drag'); };
   cover.addEventListener('pointerup', e => {
-    const still = down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5;
-    end();
-    if (still && ovData && activeIsOverlay()) { const f = ovHit(...pos(e)); if (f) ovSelect(f); else { ovSel = null; render(); ovMark(null); } }
+    const tap = pts.size === 1 && pts.has(e.pointerId) && !moved;
+    lift(e);
+    if (!tap || !live()) return;
+    const q = at(e.clientX, e.clientY), f = ovHit(...q);
+    if (e.pointerType === 'touch') ovHover(...q);       // no hover on a touch screen: a tap shows the name
+    if (f) ovSelect(f); else { ovSel = null; render(); ovMark(null); }
   });
-  cover.addEventListener('pointercancel', end);
-  cover.addEventListener('pointerleave', () => ovHover(null));
-  cover.addEventListener('dblclick', e => { const [cx, cy] = pos(e); zoomAt(cx, cy, 1.6); });
+  cover.addEventListener('pointercancel', lift);
+  cover.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') ovHover(null); });
+  cover.addEventListener('dblclick', e => zoomAt(...at(e.clientX, e.clientY), 1.6));
 
   $('.zoombtns', box).onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -543,28 +684,25 @@ function wireMap(isImg) {
     else zoomAt(cx, cy, b.dataset.z === 'in' ? 1.4 : 1 / 1.4);
   };
   const ms = $('#mapseg'); if (ms) ms.onclick = e => { const b = e.target.closest('button'); if (b) { state.map = +b.dataset.i; renderMap(); } };
-  const zm = $('#zoommode'); if (zm) zm.onclick = e => {
-    const b = e.target.closest('button'); if (!b) return;
-    state.smooth = b.dataset.m === '1'; localStorage.setItem('smoothZoom', state.smooth ? '1' : '0');
-    view.s = MIN; view.x = 0; view.y = 0; paintMapMode(false);
-  };
 }
 window.addEventListener('resize', applyView);
 
 /* ---------- Webcams (redrawn only when new data arrives, so previews do not reload on every click) ---------- */
 let camsKey = '';
+let camsOpen = localStorage.getItem('camsOpen') === '1';
 function renderCams(r, p) {
-  const key = r.id + '|' + (p ? p.fetched || 'x' : '');
+  const key = r.id + '|' + (p ? p.fetched || 'x' : '') + '|' + camsOpen;
   if (key === camsKey) return;
   camsKey = key;
   const cams = ((p && p.data && p.data.webcams) || []).filter(c => c.url || c.image);
   if (!cams.length) { $('#cams').innerHTML = ''; return; }
   const withImg = cams.filter(c => c.image).length;
-  $('#cams').innerHTML = `<section class="card cams"><div class="card-head"><h2>Webcams</h2>
-    <span class="fine" style="margin:0">${withImg ? 'Live previews from the resort — click one to open the camera.' : 'This resort\'s cameras cannot be previewed here — the buttons open them.'}</span></div>
-    <div class="card-body"><div class="camgrid">${cams.map(c => `<a class="cam" href="${esc(safeUrl(c.url || c.image))}" target="_blank" rel="noopener">
+  $('#cams').innerHTML = `<section class="card cams"><h2 class="acc"><button id="camsbtn" aria-expanded="${camsOpen}" aria-controls="camsbody">Webcams <small>${cams.length}</small>${I.down}</button></h2>
+    ${camsOpen ? `<div class="card-body" id="camsbody"><div class="camgrid">${cams.map(c => `<a class="cam" href="${esc(safeUrl(c.url || c.image))}" target="_blank" rel="noopener">
       ${c.image ? `<img src="${esc(safeUrl(c.image))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
-      <span>${esc(c.name || 'Webcam')}</span></a>`).join('')}</div></div></section>`;
+      <span>${esc(c.name || 'Webcam')}${I.ext}</span></a>`).join('')}</div>
+      ${withImg ? '' : '<p class="fine">This resort\'s cameras cannot be previewed here — each button opens one.</p>'}</div>` : ''}</section>`;
+  $('#camsbtn').onclick = () => { camsOpen = !camsOpen; localStorage.setItem('camsOpen', camsOpen ? '1' : '0'); renderCams(r, p); $('#camsbtn').focus(); };
 }
 
 /* ---------- Everything except the map ---------- */
@@ -576,67 +714,64 @@ function render() {
   const upd = d && fmtUpdated(d.updated);
   const cls = !upd ? '' : age < 180 ? 'fresh' : age < 1440 ? 'stale' : 'old';
 
-  let h = `<div class="hero">
-    <div><h1>${esc(r.name)}</h1>
-      <div class="src">Data source: <a href="${esc(safeUrl(r.source_url))}" target="_blank" rel="noopener">${esc(r.source_name)} ↗</a> · ${r.elev_base}–${r.elev_top} m</div></div>
-    <div class="updated ${cls}">
-      <div><div class="lbl">Last updated at source</div>
-        <div class="when">${!p ? 'loading…' : upd ? esc(upd) : 'not stated'}</div>
-        <div class="ago">${upd ? fmtAge(age) : (p && !p.error ? 'the resort does not publish an update time' : '')}${p && p.fetched ? ' · fetched ' + esc(p.fetched.slice(11, 16)) : ''}</div></div>
-      <button class="refresh" id="refresh" title="Fetch the data again">↻ Refresh</button>
-    </div></div>`;
-
+  $('#rsrc').innerHTML = `<a href="${esc(safeUrl(r.source_url))}" target="_blank" rel="noopener">${esc(r.source_name)} ${I.ext}</a>`;
+  const u = $('#upd'); u.className = 'updated ' + cls;
+  u.title = 'When the resort last updated its data' + (p && p.fetched ? ' · fetched by this page at ' + p.fetched.slice(11, 16) : '');
+  u.innerHTML = !p ? '<span class="sk">Updated today, 00:00</span>' : upd ? `Updated <b>${esc(upd)}</b> ${fmtAge(age)}` : p.error ? 'No data' : 'Update time not published';
+  let h = '';
   if (p && p.error) h += `<div class="error">Could not get data from the resort: ${esc(p.error)}</div>`;
 
   if (d) {
     const c = counts(d.lifts), s = d.snow || {}, sl = d.slopes;
     h += '<div class="stats">';
-    if (d.lifts.length) h += `<div class="stat"><div class="k">Lifts open</div><div class="v">${c.open}<small> / ${d.lifts.length}</small></div><div class="s">${c.soon ? c.soon + ' soon · ' : ''}${c.closed} closed${c.unknown ? ' · ' + c.unknown + ' no info' : ''}</div></div>`;
-    if (sl) h += `<div class="stat"><div class="k">Slopes open</div><div class="v">${sl.open ?? '—'}<small> / ${sl.total ?? '—'}</small></div><div class="s">${sl.open_km != null ? sl.open_km + ' km of ' + (sl.total_km ?? '—') + ' km' : sl.total_km != null ? sl.total_km + ' km in total' : '&nbsp;'}</div></div>`;
-    if (s.top_cm != null) h += `<div class="stat"><div class="k">Snow at the top</div><div class="v">${cm(s.top_cm)}</div><div class="s">per the resort</div></div>`;
-    if (s.base_cm != null) h += `<div class="stat"><div class="k">Snow at the base</div><div class="v">${cm(s.base_cm)}</div><div class="s">per the resort</div></div>`;
-    if (s.new_cm != null) h += `<div class="stat"><div class="k">Fresh snow</div><div class="v">${cm(s.new_cm)}</div><div class="s">per the resort</div></div>`;
+    const big = (label, path) => `<svg viewBox="0 0 256 256" role="img" aria-label="${label}"><title>${label}</title>${path}</svg>`;
+    if (d.lifts.length) h += `<span class="stat">${big('Lifts open', ICONS.cablecar)}<b>${c.open}</b>/ ${d.lifts.length}</span>`;
+    if (sl) h += `<span class="stat">${big('Slopes open', SKIER)}<b>${sl.open ?? '—'}</b>/ ${sl.total ?? '—'}</span>`;
+    const snow = [['Top', s.top_cm], ['Base', s.base_cm], ['Fresh', s.new_cm]].filter(x => x[1] != null);
+    snow.forEach((x, i) => h += `<span class="stat${i ? ' sub' : ''}">${i ? '·' : big('Snow depth', SNOWFLAKE)} ${x[0]} <b>${x[1]}</b>cm</span>`);
     h += '</div>';
-    if (d.notes && d.notes.length) h += `<ul class="notes">${d.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
+    if (d.notes && d.notes.length) h += `<div class="notes${state.notes ? ' open' : ''}"><ul>${d.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>
+      <button id="notesbtn" aria-expanded="${state.notes}">${state.notes ? 'Show less' : d.notes.length > 1 ? 'All ' + d.notes.length + ' updates' : 'Show all'} ${I.down}</button></div>`;
   }
+  else if (!p) h += '<div class="stats" aria-hidden="true">' + [70, 80, 190].map(w => `<span class="sk" style="width:${w}px;height:20px"></span>`).join('') + '</div>';
   $('#head').innerHTML = h;
-  $('#refresh').onclick = () => load(r.id, true);
+  const nb = $('#notesbtn'); if (nb) nb.onclick = () => { state.notes = !state.notes; localStorage.setItem('notesOpen', state.notes ? '1' : '0'); render(); const b = $('#notesbtn'); if (b) b.focus(); };
 
   h = '';
-  // Lifts / slopes
-  const slopeList = (d && d.slope_list) || [];
-  const showSlopes = state.list === 'slopes';
-  const items = !d ? [] : showSlopes ? slopeList : d.lifts;
-  h += `<section class="card"><div class="card-head"><div class="seg big" id="listtab">
-      <button aria-pressed="${!showSlopes}" data-l="lifts">Lifts${d ? ' ' + d.lifts.length : ''}</button>
-      <button aria-pressed="${showSlopes}" data-l="slopes">Slopes${d ? ' ' + slopeList.length : ''}</button></div>`;
+  // Lifts / slopes: two tabs, each with its own status filters (on or off); the map follows both
+  const groups = { lift: ['Lifts', d ? d.lifts : []], slope: ['Slopes', (d && d.slope_list) || []] };
+  const t = state.list, items = groups[t][1], flt = state.st[t];
+  h += `<section class="card"><div class="card-head"><div class="ltabs" id="typef" role="tablist" aria-label="Lifts or slopes">${['lift', 'slope'].map(k =>
+      `<button role="tab" aria-selected="${k === t}" data-t="${k}">${groups[k][0]}${d ? ` <small>${groups[k][1].length}</small>` : ''}</button>`).join('')}</div>
+    <button class="sidebtn" id="sidebtn" aria-expanded="true" title="Hide the list" aria-label="Hide the list of lifts and slopes">${I.left}</button>`;
   if (items.length) {
     const c = counts(items);
-    const chips = [['all', 'All', items.length], ['open', 'Open', c.open], ['soon', 'Soon', c.soon], ['closed', 'Closed', c.closed], ['unknown', 'No info', c.unknown]];
-    h += `<div class="seg" id="filter">${chips.filter(x => x[2] || x[0] === 'open').map(x => `<button aria-pressed="${state.filter === x[0]}" data-f="${x[0]}">${x[1]} ${x[2]}</button>`).join('')}</div>`;
+    h += `<div class="seg" id="statf" role="group" aria-label="${groups[t][0]} to show, here and on the map">${[['open', 'Open'], ['soon', 'Soon'], ['closed', 'Closed'], ['unknown', 'No info']].filter(x => c[x[0]])
+      .map(x => `<button aria-pressed="${flt[x[0]]}" data-s="${x[0]}">${x[1]} ${c[x[0]]}</button>`).join('')}</div>`;
   }
   h += '</div><div class="card-body">';
-  if (!p) h += '<p class="empty">Fetching data from the resort…</p>';
+  if (!p) h += '<ul class="sklist" aria-label="Fetching data from the resort">' + [150, 110, 180, 130, 160, 100, 140, 170].map(w => `<li><span class="sk" style="width:22px;height:22px"></span><span class="sk" style="width:${w}px;height:14px"></span><span class="sk" style="width:46px;height:18px;margin-left:auto;border-radius:99px"></span></li>`).join('') + '</ul>';
   else if (!d) h += '<p class="empty">No data.</p>';
-  else if (!items.length) h += showSlopes
+  else if (!items.length) h += t === 'slope'
     ? '<p class="empty">This resort does not publish a slope-by-slope list — only the totals above.</p>'
-    : '<p class="empty">This resort does not publish a lift list as text — see the status on the map above.</p>';
+    : '<p class="empty">This resort does not publish a lift list as text — see the status on the map.</p>';
   else {
     const num = x => { const m = /\d+/.exec(x.number || ''); return m ? +m[0] : 1e9; };
-    const list = items.filter(l => state.filter === 'all' || l.status === state.filter)
-      .sort((a, b) => ORDER[a.status] - ORDER[b.status] || (showSlopes ? num(a) - num(b) || String(a.number).localeCompare(String(b.number)) : 0) || a.name.localeCompare(b.name));
-    const row = showSlopes
-      ? l => `<li class="${l.status}${l.key && l.key === ovSel ? ' sel' : ''}"${l.key ? ` data-key="${esc(l.key)}"` : ''}><span class="num ${esc(l.difficulty)}" title="${esc(DIFF_LABEL[l.difficulty] || 'Difficulty not stated')}">${esc(l.number) || '–'}</span>
-          <span><span class="n">${esc(l.name)}</span>${l.note ? ` <span class="t">${esc(l.note)}</span>` : ''}</span>
-          <span class="st">${STATUS[l.status]}</span></li>`
-      : l => `<li class="${l.status}${l.key && l.key === ovSel ? ' sel' : ''}"${l.key ? ` data-key="${esc(l.key)}"` : ''}>${liftIcon(l.type)}
-          <span><span class="n">${esc(l.name)}</span>${l.note ? ` <span class="t">${esc(l.note)}</span>` : ''}</span>
-          <span class="st">${STATUS[l.status]}</span></li>`;
+    const head = l => `<li class="${l.status}${l.key && l.key === ovSel ? ' sel' : ''}"${l.key ? ` data-key="${esc(l.key)}" tabindex="0"` : ''}>`;
+    const tail = l => `<span><span class="n">${esc(l.name)}</span>${l.note ? ` <span class="t">${esc(l.note)}</span>` : ''}</span><span class="st">${STATUS[l.status]}</span></li>`;
+    const row = t === 'slope'
+      ? l => head(l) + `<span class="num ${esc(l.difficulty)}" title="${esc(DIFF_LABEL[l.difficulty] || 'Difficulty not stated')}">${esc(l.number) || '–'}</span>` + tail(l)
+      : l => head(l) + liftIcon(l.type) + tail(l);
+    const list = items.filter(l => flt[l.status])
+      .sort((a, b) => ORDER[a.status] - ORDER[b.status] || (t === 'slope' ? num(a) - num(b) || String(a.number).localeCompare(String(b.number)) : 0) || a.name.localeCompare(b.name));
     h += list.length ? `<ul class="lifts">${list.map(row).join('')}</ul>`
-      : `<p class="empty">No ${showSlopes ? 'slope' : 'lift'} has this status right now.</p>`;
+      : `<p class="empty">No ${t} has the statuses you picked. Turn a status back on above.</p>`;
   }
   h += '</div></section>';
+  if (!state.side) h = `<section class="card"><button class="rail" id="sidebtn" aria-expanded="false" title="Show the list of lifts and slopes">${I.right}<span>Lifts &amp; slopes</span></button></section>`;
   $('#listbox').innerHTML = h;
+  $('.stage').classList.toggle('narrow', !state.side);
+  $('#sidebtn').onclick = () => { state.side = !state.side; localStorage.setItem('listOpen', state.side ? '1' : '0'); render(); applyView(); $('#sidebtn').focus(); };
   renderCams(r, p);
 
   // Below the stage: weather + snow
@@ -648,13 +783,14 @@ function render() {
       const [, icon, label] = wx(x.code);
       const dt = new Date(x.date + 'T12:00:00');
       const name = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'numeric' });
-      return `<div class="day"><div class="d">${name}</div><div class="i">${icon}</div><div class="w">${label}</div>
-        <div class="tt">${deg(x.top_max)} <span class="row">/ ${deg(x.top_min)}</span></div><div class="row">top</div>
-        <div class="row">base ${deg(x.base_max)} / ${deg(x.base_min)}</div>
-        <div class="row">☀ ${x.sun_hours} h · 💨 ${Math.round(x.gusts_kmh)} km/h</div>
-        <div class="snowfall">${x.snowfall_cm > 0 ? '❄ ' + (Math.round(x.snowfall_cm * 10) / 10) + ' cm' : 'no snowfall'}</div></div>`;
+      return `<div class="day"><div class="top"><div><div class="d">${name}</div><div class="w">${label}</div></div><svg class="big" viewBox="0 0 256 256" aria-hidden="true">${WXI[icon] || ''}</svg></div>
+        <div class="tt">${deg(x.top_max)}<small> / ${deg(x.top_min)} at the top</small></div>
+        <dl><dt>Base</dt><dd>${deg(x.base_max)} / ${deg(x.base_min)}</dd>
+          <dt>Sunshine</dt><dd>${x.sun_hours} h</dd>
+          <dt>Gusts</dt><dd>${Math.round(x.gusts_kmh)} km/h</dd>
+          <dt>Snowfall</dt><dd>${x.snowfall_cm > 0 ? (Math.round(x.snowfall_cm * 10) / 10) + ' cm' : '—'}</dd></dl></div>`;
     }).join('')}</div>
-    <p class="fine">Forecast: <a href="${esc(safeUrl(w.source_url))}" target="_blank" rel="noopener">${esc(w.source_name)}</a>, for ${r.elev_top} m (top) and ${r.elev_base} m (base). Wind = strongest gusts at the top.</p>`;
+    <p class="fine">Forecast: <a href="${esc(safeUrl(w.source_url))}" target="_blank" rel="noopener">${esc(w.source_name)}</a>, for ${r.elev_top} m (top) and ${r.elev_base} m (base). Gusts = the strongest wind at the top.</p>`;
   } else h += `<p class="empty">${p ? 'Could not get the forecast' + (p.weather_error ? ': ' + esc(p.weather_error) : '') : 'Fetching forecast…'}</p>`;
   h += '</div></section>';
 
@@ -675,16 +811,18 @@ function render() {
   h += '</div></section></div>';
 
   $('#rest').innerHTML = h;
-  $('#listtab').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.l === state.list) return;
-    state.list = b.dataset.l; state.filter = state.list === 'slopes' ? 'open' : 'all'; render(); };
-  const ul = $('#listbox .lifts');
-  if (ul) {
+  const refilter = () => { render(); if (activeIsOverlay()) drawOverlay(); };
+  const tf = $('#typef'); if (tf) tf.onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.t === state.list) return; state.list = b.dataset.t; render(); const n = $(`#typef [data-t="${b.dataset.t}"]`); if (n) n.focus(); };
+  const sf = $('#statf'); if (sf) sf.onclick = e => { const b = e.target.closest('button'); if (!b) return; const f = state.st[state.list]; f[b.dataset.s] = !f[b.dataset.s]; refilter(); const n = $(`#statf [data-s="${b.dataset.s}"]`); if (n) n.focus(); };
+  const body = $('#listbox .card-body');
+  if (body) {
     const live = () => ovData && activeIsOverlay();
-    ul.onmouseover = e => { const li = e.target.closest('li[data-key]'); if (li && live()) ovMark(li.dataset.key); };
-    ul.onmouseleave = () => { if (live()) ovMark(null); };
-    ul.onclick = e => { const li = e.target.closest('li[data-key]'); if (li && live()) ovFocus(li.dataset.key); };
+    const go = key => { ovFocus(key); const li = [...document.querySelectorAll('.lifts li[data-key]')].find(x => x.dataset.key === key); if (li) li.focus({ preventScroll: true }); };
+    body.onmouseover = e => { const li = e.target.closest('li[data-key]'); if (live()) ovMark(li ? li.dataset.key : null); };
+    body.onmouseleave = () => { if (live()) ovMark(null); };
+    body.onclick = e => { const li = e.target.closest('li[data-key]'); if (li && live()) go(li.dataset.key); };
+    body.onkeydown = e => { const li = e.target.closest('li[data-key]'); if (li && live() && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(li.dataset.key); } };
   }
-  const f = $('#filter'); if (f) f.onclick = e => { const b = e.target.closest('button'); if (b) { state.filter = b.dataset.f; render(); } };
 }
 
 init();
