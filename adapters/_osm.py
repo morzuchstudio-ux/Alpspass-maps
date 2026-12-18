@@ -21,6 +21,8 @@ import re
 import unicodedata
 from difflib import SequenceMatcher
 
+import skilib
+
 _DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "osm")
 TILES = "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe-winter/default/current/3857/{z}/{x}/{y}.jpeg"
 CREDIT = "Map © swisstopo · lines © OpenStreetMap contributors"
@@ -212,16 +214,18 @@ def _build(resort, lifts, slopes, area_of, aliases, sheets, pano, max_tiles, max
 
     # one feature per linked row (all its OSM pieces); unlinked pieces are candidates for grey lines
     linked, by_key = [], {}
+    key_of = {id(r): k for k, _, r in skilib.row_keys(lifts, slopes)}
     for kind, link, rows, src in (("lift", lift_link, lifts, olifts), ("slope", piste_link, slopes, opistes)):
         for f in src:
             ri = link.get(f["id"])
             if ri is None:
                 continue
             row = rows[ri]
-            key = "%s:%s:%d" % (resort, kind, ri)
+            key = key_of[id(row)]
             row["key"] = key
             if key not in by_key:
-                by_key[key] = {"key": key, "t": kind, "name": row["name"].split(" | ")[0],   # "Totalp | 4-seater chairlift" "number": row.get("number", "") if kind == "slope" else "",
+                by_key[key] = {"key": key, "t": kind, "name": row["name"].split(" | ")[0],   # "Totalp | 4-seater chairlift"
+                               "number": row.get("number", "") if kind == "slope" else "",
                                "cat": row.get("difficulty", "") if kind == "slope" else "", "status": row["status"], "lines": [], "ids": [],
                                "area": area_of(row) if area_of else ""}
                 linked.append(by_key[key])

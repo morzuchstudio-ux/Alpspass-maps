@@ -7,7 +7,7 @@ One file per resort: adapters/edits/<resort id>.json
    "<sheet id>": {                # otherwise the id of one of data["overlays"]
      "features": {
        "<key>": {                 # key of the lift/slope line this drawing replaces. "edit:<t>|<number>|<name>"
-                                  # = a list row that had no line; "custom:..." = an item the resort does not list
+                                  # = a list row (see skilib.row_keys); "custom:..." = an item the resort does not list
          "t": "slope", "name": "...", "number": "12", "cat": "red",
          "paths": [[[x, y, in_dx, in_dy, out_dx, out_dy, smooth], ...]],   # pen-tool points, for editing again
          "lines": [[[x, y], ...]]                                          # the same curves as plain lines, for drawing
@@ -21,6 +21,8 @@ Statuses are never stored here: they always come from the resort's live data.
 import json
 import math
 import os
+
+import skilib
 
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "edits")
 _cache = {}
@@ -98,16 +100,12 @@ def apply(rid, data):
     out = dict(data)
     lists = {"lift": [dict(r) for r in data.get("lifts") or []],
              "slope": [dict(r) for r in data.get("slope_list") or []]}
-    by_key, keyless, seen = {}, {}, {}
-    for t in ("lift", "slope"):
-        for r in lists[t]:
-            if r.get("key"):
-                by_key.setdefault(r["key"], r)
-                continue
-            base = "edit:%s|%s|%s" % (t, r.get("number") or "", r.get("name") or "")
-            n = seen.get(base, 0)
-            seen[base] = n + 1
-            keyless[base + ("#%d" % n if n else "")] = r
+    by_key, keyless = {}, {}
+    for k, _, r in skilib.row_keys(lists["lift"], lists["slope"]):
+        if r.get("key"):
+            by_key.setdefault(r["key"], r)
+        else:
+            keyless[k] = r
 
     def patched(overlay, sh):
         edited, hidden = sh.get("features") or {}, set(sh.get("hidden") or [])

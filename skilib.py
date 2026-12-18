@@ -138,6 +138,19 @@ def slope(name, number="", difficulty="", status="unknown", note=""):
             "status": status, "note": (note or "").strip()}
 
 
+def row_keys(lifts, slopes):
+    """A lasting key for every list row, made of its number and name: [(key, kind, row), ...]. Never use a row's
+    position instead: resorts reorder their lists, and saved map corrections would move to other lines."""
+    seen, out = {}, []
+    for kind, rows in (("lift", lifts), ("slope", slopes)):
+        for r in rows or []:
+            base = "edit:%s|%s|%s" % (kind, r.get("number") or "", r.get("name") or "")
+            n = seen.get(base, 0)
+            seen[base] = n + 1
+            out.append((base + ("#%d" % n if n else ""), kind, r))
+    return out
+
+
 _GEO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "adapters", "geo")
 _static = {}
 

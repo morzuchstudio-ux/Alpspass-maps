@@ -315,9 +315,9 @@ const PH = { cablecar: 1, train: 1, funicular: 1 };     // these three come from
 const liftIcon = type => { const k = liftKind(type); return `<span class="ico" title="${esc(type || KIND_LABEL[k])}"><svg ${PH[k] ? 'class="ph" viewBox="0 0 256 256"' : 'viewBox="0 0 24 24"'} aria-label="${esc(type || KIND_LABEL[k])}">${ICONS[k]}</svg></span>`; };
 
 const state = { resorts: [], data: {}, active: null, map: 0, picker: false, side: localStorage.getItem('listOpen') !== '0', notes: localStorage.getItem('notesOpen') === '1',
-  list: 'lift',                                                         // which tab of the list is open
-  st: { lift: { open: true, soon: true, closed: true, unknown: true },   // status filters, kept apart for lifts and slopes;
-        slope: { open: true, soon: true, closed: true, unknown: true } }, // they rule the list and the map together
+  list: 'slope',                                                        // which tab of the list is open
+  st: { lift: { open: true, soon: false, closed: false, unknown: false },   // status filters (only open at start), kept apart for lifts and slopes;
+        slope: { open: true, soon: false, closed: false, unknown: false } }, // they rule the list and the map together
   bg: {} };
 const vis = f => !!(state.st[f.t] && state.st[f.t][f.status]);
 // The dashboard shows only the maps this page draws itself; a resort's own map is linked under it (and sits in the editor).
@@ -741,7 +741,7 @@ function render() {
   // Lifts / slopes: two tabs, each with its own status filters (on or off); the map follows both
   const groups = { lift: ['Lifts', d ? d.lifts : []], slope: ['Slopes', (d && d.slope_list) || []] };
   const t = state.list, items = groups[t][1], flt = state.st[t];
-  h += `<section class="card"><div class="card-head"><div class="ltabs" id="typef" role="tablist" aria-label="Lifts or slopes">${['lift', 'slope'].map(k =>
+  h += `<section class="card"><div class="card-head"><div class="ltabs" id="typef" role="tablist" aria-label="Slopes or lifts">${['slope', 'lift'].map(k =>
       `<button role="tab" aria-selected="${k === t}" data-t="${k}">${groups[k][0]}${d ? ` <small>${groups[k][1].length}</small>` : ''}</button>`).join('')}</div>
     <button class="sidebtn" id="sidebtn" aria-expanded="true" title="Hide the list" aria-label="Hide the list of lifts and slopes">${I.left}</button>`;
   if (items.length) {

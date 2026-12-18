@@ -164,12 +164,11 @@ async function openResort(rid, sid) {
   msg(S.writable ? '' : 'Read only: saving works on the local server only.', !S.writable);
 }
 
-const rowKeys = () => {                              // same rule as adapters/_edits.py: rows without a line get an "edit:" key
+const rowKeys = () => {                              // same rule as row_keys in skilib.py
   const d = S.payload.data, seen = {}, out = [];
   const add = (t, r) => {
-    let key = r.key;
-    if (!key) { const base = `edit:${t}|${r.number || ''}|${r.name || ''}`, n = seen[base] || 0; seen[base] = n + 1; key = base + (n ? '#' + n : ''); }
-    out.push([key, t, r]);
+    const base = `edit:${t}|${r.number || ''}|${r.name || ''}`, n = seen[base] || 0; seen[base] = n + 1;
+    out.push([r.key || base + (n ? '#' + n : ''), t, r]);
   };
   (d.lifts || []).forEach(r => add('lift', r)); (d.slope_list || []).forEach(r => add('slope', r));
   return out;
